@@ -1,0 +1,1053 @@
+library(tidyverse)
+library(readxl)
+library(ggplot2)
+library(tidyr)
+library(dplyr)
+library(purrr)
+library(readr)
+library(plotly)
+
+#ensure the data upload and cleaning file has been run with up-to-date data
+
+#read in quant data file
+quant_data <- read.csv('quant_data.csv')
+
+
+#AECP Awareness (Q1)
+
+q1_col <- grep("^Q1\\.", names(quant_data), value = TRUE)
+
+q1_table <- awareness %>% 
+  count(Response = .data[[q1_col]]) %>%
+  filter(!is.na(Response), Response != "") %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1))
+
+
+#Survey Awareness (Q2)
+q2_col <- grep("^Q2\\.", names(quant_data), value = TRUE)
+
+q2_table <- awareness %>% 
+  count(Response = .data[[q2_col]]) %>%
+  filter(!is.na(Response), Response != "") %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1))
+
+
+#Baseline Experience (Q3)
+q3_col <- grep("^Q3\\.", names(quant_data), value = TRUE)
+
+q3_table <- quant_data %>% 
+  count(
+    Response = .data[[q3_col]],
+    .drop = FALSE) %>%
+  filter(!is.na(Response), Response != "") %>%
+  mutate(Percentage = round(n / sum(n) * 100, 1))
+
+
+
+#Baseline Occupations (Q4)
+q4_col <- grep("^Q4\\.", names(quant_data), value = TRUE)
+
+q4_table <- quant_data %>%
+  count(
+    Response = .data[[q4_col]],
+    .drop = FALSE
+  ) %>%
+  filter(!is.na(Response), Response != "") %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  )
+
+
+
+#Routes in (Q5)
+
+q5_col <- grep("^Q5\\.", names(quant_data), value = TRUE)
+
+q5_table <- quant_data %>%
+  select(all_of(q5_col)) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Question",
+    values_to = "Response"
+  ) %>%
+  filter(!is.na(Response), Response != "",
+         Response != "-") %>%
+  count(Question, Response) %>%
+  group_by(Question) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  ) %>%
+  ungroup()
+
+q5_table <- q5_table %>% 
+  mutate(
+    Question = case_when(
+      grepl("^Q5\\.1\\.", Question) ~ "Has a clear defined role in mind",
+      grepl("^Q5\\.2\\.", Question) ~ "Thoroughly researched careers in economic crime",
+      grepl("^Q5\\.3\\.", Question) ~ "Information on roles and pathways readily available",
+      grepl("^Q5\\.4\\.", Question) ~ "Easy to understand skills, knowledge and experience needed",
+      grepl("^Q5\\.5\\.", Question) ~ "Easy to understand how to have long and enjoyable career",
+      TRUE ~ Question
+    )
+  )
+
+
+
+#Q6 - Experience levels
+#Categorise levels of cumulative experience
+#Convert response bands into years
+experience_years <- c(
+  "None" = 0,
+  "Less than 2 years" = 1,
+  "2 to 5 years" = 3.5,
+  "6 to 10 years" = 8,
+  "11 to 15 years" = 13,
+  "16 years or more" = 16
+)
+
+
+#Identify all experience cols
+experience_cols <- grep("^Q6\\.", names(quant_data), value = TRUE)
+
+
+#Calculate cumulative experience
+quant_data$cumulative_experience <- rowSums(
+  sapply(
+    quant_data[experience_cols],
+    function(x) experience_years[as.character(x)]
+  ),
+  na.rm = TRUE
+)
+
+
+#Define cumulative experience categories
+quant_data <- quant_data %>%
+  mutate(
+    experience_category = case_when(
+      cumulative_experience == 0 ~ "No experience/Trainee (0 Years)",
+      cumulative_experience < 3  ~ "Practitioner (1-5 Years)",
+      cumulative_experience < 6 ~ "Senior Practitioner (6-9 Years)",
+      cumulative_experience >= 10 ~ "Senior Lead Level (10+ Years)",
+      TRUE ~ NA_character_
+    )
+  )
+
+
+experience_table <- quant_data %>%
+  filter(!is.na(experience_category)) %>%
+  count(experience_category) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  )
+
+
+
+
+
+#Q7 - Economic crime knowledge
+q7_col <- grep("^Q7\\.", names(quant_data), value = TRUE)
+
+#Calculate cumulative knowledge
+quant_data$cumulative_knowledge <- rowSums(
+  sapply(
+    quant_data[q7_col],
+    function(x) experience_years[as.character(x)]
+  ),
+  na.rm = TRUE
+)
+
+#Define cumulative experience categories
+quant_data <- quant_data %>%
+  mutate(
+    knowledge_category = case_when(
+      cumulative_knowledge == 0 ~ "No experience/Trainee (0 Years)",
+      cumulative_knowledge < 3  ~ "Practitioner (1-5 Years)",
+      cumulative_knowledge < 6 ~ "Senior Practitioner (6-9 Years)",
+      cumulative_knowledge >= 10 ~ "Senior Lead Level (10+ Years)",
+      TRUE ~ NA_character_
+    )
+  )
+
+knowledge_table <- quant_data %>%
+  filter(!is.na(knowledge_category)) %>%
+  count(knowledge_category) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  )
+
+
+#Convert to long format
+q7_long <- quant_data %>%
+  select(all_of(q7_col)) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Eductaion_Type",
+    values_to = "Time"
+  ) %>%
+  mutate(
+    Education_Type = case_when(
+      grepl("^Q7\\.1\\.", Education_Type) ~ "Academic Education",
+      grepl("^Q7\\.2\\.", Education_Type) ~ "Professional qualifications / CPD",
+      grepl("^Q7\\.3\\.", Education_Type) ~ "Formal workplace training",
+      grepl("^Q7\\.4\\.", Education_Type) ~ "Development / talent programmes",
+      grepl("^Q7\\.5\\.", Education_Type) ~ "On-the-job learning",
+      grepl("^Q7\\.6\\.", Education_Type) ~ "Personal interest / research",
+      grepl("^Q7\\.7\\.", Education_Type) ~ "Other",
+      grepl("^Q7\\.8\\.", Education_Type) ~ "Participation in Economic Crime",
+      TRUE ~ Education_Type
+    )
+  ) %>%
+  filter(!is.na(Time), Time != "", Time !="-")
+
+
+
+# Summary table - excluding "None"
+q7_table <- q7_long %>%
+  filter(
+    !is.na(Time),
+    Time != "None"
+  ) %>%
+  count(Education_Type, Time) %>%
+  group_by(Education_Type) %>%
+  mutate(
+    total_n = sum(n),
+    Percentage = round(n / total_n * 100, 1)
+  ) %>%
+  ungroup()
+
+q7_table$Time <- as.character(q7_table$Time)
+
+q7_table$Time <- gsub("\\s+", " ", q7_table$Time)
+q7_table$Time <- trimws(q7_table$Time)
+
+q7_table$Time <- factor(
+  q7_table$Time,
+  levels = c(
+    "Less than 2 years",
+    "2 to 5 years",
+    "6 to 10 years",
+    "11 to 15 years",
+    "16 years or more"
+  )
+)
+
+
+q7_table <- q7_table %>%
+  mutate(
+    Education_Label = paste0(
+      Education_Type,
+      " (n = ",
+      total_n,
+      ")"
+    )
+  )
+
+
+
+
+#Q8 - Sector Experience
+q8_col <- grep("^Q8\\.", names(quant_data), value = TRUE)
+
+
+#Convert to long format
+q8_long <- quant_data %>%
+  select(all_of(q8_col)) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Sector_Type",
+    values_to = "Time"
+  ) %>%
+  mutate(
+    Sector_Type = case_when(
+      grepl("^Q8\\.1\\.", Sector_Type) ~ "Public sector - political e.g. MP",
+      grepl("^Q8\\.2\\.", Sector_Type) ~ "Public sector - central government",
+      grepl("^Q8\\.3\\.", Sector_Type) ~ "Public sector - local government",
+      grepl("^Q8\\.4\\.", Sector_Type) ~ "Public sector - law enforcement",
+      grepl("^Q8\\.5\\.", Sector_Type) ~ "Private Sector - AML regulated sector",
+      grepl("^Q8\\.6\\.", Sector_Type) ~ "Private sector - other",
+      grepl("^Q8\\.7\\.", Sector_Type) ~ "Third sector - for example charity, civil society",
+      grepl("^Q8\\.8\\.", Sector_Type) ~ "Education - professional",
+      grepl("^Q8\\.9\\.", Sector_Type) ~ "Education - student",
+      grepl("^Q8\\.10\\.", Sector_Type) ~ "Participation in economic crime offences",
+      TRUE ~ Sector_Type)
+  ) %>%
+  filter(!is.na(Time), Time != "", Time !="-")
+
+
+#Summary table
+q8_table <- q8_long %>%
+  filter(
+    !is.na(Time),
+    Time != "None"
+  ) %>%
+  count(Sector_Type, Time) %>%
+  group_by(Sector_Type) %>%
+  mutate(
+    total_n = sum(n),
+    Percentage = round(n / total_n * 100, 1)
+  ) %>%
+  ungroup()
+
+q8_table$Time <- as.character(q8_table$Time)
+
+q8_table$Time <- gsub("\\s+", " ", q8_table$Time)
+q8_table$Time <- trimws(q8_table$Time)
+
+q8_table$Time <- factor(
+  q8_table$Time,
+  levels = c(
+    "Less than 2 years",
+    "2 to 5 years",
+    "6 to 10 years",
+    "11 to 15 years",
+    "16 years or more"
+  )
+)
+
+q8_table$Sector_Type <- factor(
+  q8_table$Sector_Type,
+  levels = rev(c(
+    "Public sector - political e.g. MP",
+    "Public sector - central government",
+    "Public sector - local government",
+    "Public sector - law enforcement",
+    "Private Sector - AML regulated sector",
+    "Private sector - other",
+    "Third sector - for example charity, civil society",
+    "Education - professional",
+    "Education - student",
+    "Participation in economic crime offences"
+  ))
+)
+
+q8_table <- q8_table %>%
+  mutate(
+    Sector_Label = paste0(
+      Sector_Type,
+      " (n = ",
+      total_n,
+      ")"
+    )
+  )
+
+
+#Q9 - AECP Desirable Features
+
+#Split by experince level
+#Create separate datasets
+trainee <- quant_data %>% 
+  filter(experience_category == "No experience/Trainee (0 Years)")
+
+practitioner <- quant_data %>% 
+  filter(experience_category == "Practitioner (1-5 Years)")
+
+senior_practitioner <- quant_data %>% 
+  filter(experience_category == "Senior Practitioner (6-9 Years)")
+
+senior_lead <- quant_data %>% 
+  filter(experience_category == "Senior Lead Level (10+ Years)")
+
+
+
+#Q9 prep function
+prep_q9 <- function(data) {
+  
+  q9_col <- grep("^Q9\\.", names(data), value = TRUE)
+  
+  q9_long <- data %>%
+    select(one_of(q9_col)) %>%
+    gather(
+      key = "AECP_Feature",
+      value = "Response"
+    ) %>%
+    filter(
+      !is.na(Response),
+      Response != ""
+    )%>% 
+    mutate(
+      AECP_Feature = case_when(
+        grepl("^Q9\\.1\\.", AECP_Feature) ~ "Cross-sector experience schemes",
+        grepl("^Q9\\.2\\.", AECP_Feature) ~ "An interactive, personalised, online career planner",
+        grepl("^Q9\\.3\\.", AECP_Feature) ~ "Cross-sector development schemes",
+        grepl("^Q9\\.4\\.", AECP_Feature) ~ "A new qualification or accreditation",
+        grepl("^Q9\\.5\\.", AECP_Feature) ~ "Recognition of your existing qualifications",
+        grepl("^Q9\\.6\\.", AECP_Feature) ~ "A centralised directory of learning and development",
+        grepl("^Q9\\.7\\.", AECP_Feature) ~ "Discounts on courses and qualifications",
+        grepl("^Q9\\.8\\.", AECP_Feature) ~ "A cross-sector jobs board",
+        grepl("^Q9\\.9\\.", AECP_Feature) ~ "A centralised repository of economic crime knowledge",
+        grepl("^Q9\\.10\\.", AECP_Feature) ~ "Easy to digest introductory primers",
+        grepl("^Q9\\.11\\.", AECP_Feature) ~ "Training on specific tools and software",
+        grepl("^Q9\\.12\\.", AECP_Feature) ~ "Cross-sector online learning",
+        TRUE ~ AECP_Feature
+      )
+    )
+  
+  # Remove Q9.1, Q9.2 etc. from feature labels if required
+  q9_long$AECP_Feature <- sub("^Q9\\.[0-9]+\\..?", "", q9_long$AECP_Feature)
+  
+  # Fix response order
+  q9_long <- q9_long %>%
+    mutate(
+      Response = factor(
+        trimws(as.character(Response)),
+        levels = c(
+          "Highly desirable",
+          "Somewhat desirable",
+          "Somewhat undesirable",
+          "Highly undesirable"
+        )
+      )
+    ) %>%
+    filter(!is.na(Response))
+  
+  # Create summary
+  q9_table <- q9_long %>%
+    group_by(AECP_Feature, Response) %>%
+    summarise(n = n()) %>%
+    ungroup() %>%
+    group_by(AECP_Feature) %>%
+    mutate(
+      Percentage = round(n / sum(n) * 100, 1)
+    ) %>%
+    ungroup()
+  
+  return(q9_table)
+}
+
+
+#Apply to datasets
+q9_trainee <- prep_q9(trainee)
+
+q9_practitioner <- prep_q9(practitioner)
+
+q9_senior_practitioner <- prep_q9(senior_practitioner)
+
+q9_senior_lead <- prep_q9(senior_lead)
+
+
+
+
+
+#Q10 - Highst priority feature
+q10_col <- grep("^Q10\\.", names(quant_data), value = TRUE) 
+
+q10_long <- quant_data %>%
+  select(q10_col) %>%
+  rename(Priority_Feature = 1) %>%
+  filter(
+    !is.na(Priority_Feature),
+    Priority_Feature != ""
+  ) %>%
+  mutate(
+    Priority_Feature = as.character(Priority_Feature)
+  ) %>%
+  mutate(
+    Priority_Feature = case_when(
+      grepl("experience schemes", Priority_Feature, ignore.case = TRUE) ~ 
+        "Cross-sector experience schemes",
+      grepl("career planner", Priority_Feature, ignore.case = TRUE) ~ 
+        "An interactive, personalised, online career planner",
+      grepl("development schemes", Priority_Feature, ignore.case = TRUE) ~ 
+        "Cross-sector development schemes",
+      grepl("qualification or accreditation", Priority_Feature, ignore.case = TRUE) ~ 
+        "A new qualification or accreditation",
+      grepl("recognition", Priority_Feature, ignore.case = TRUE) ~ 
+        "Recognition of your existing qualifications",
+      grepl("directory of learning", Priority_Feature, ignore.case = TRUE) ~ 
+        "A centralised directory of learning and development",
+      grepl("discount", Priority_Feature, ignore.case = TRUE) ~ 
+        "Discounts on courses and qualifications",
+      grepl("jobs board", Priority_Feature, ignore.case = TRUE) ~ 
+        "A cross-sector jobs board",
+      grepl("repository", Priority_Feature, ignore.case = TRUE) ~ 
+        "A centralised repository of economic crime knowledge",
+      grepl("primer", Priority_Feature, ignore.case = TRUE) ~ 
+        "Easy to digest introductory primers",
+      grepl("tools and software", Priority_Feature, ignore.case = TRUE) ~ 
+        "Training on specific tools and software",
+      grepl("online learning", Priority_Feature, ignore.case = TRUE) ~ 
+        "Cross-sector online learning",
+      TRUE ~ Priority_Feature
+    )
+  )
+
+q10_table <- q10_long %>%
+  group_by(Priority_Feature) %>%
+  summarise(
+    n = n()
+  ) %>%
+  ungroup() %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  ) %>%
+  arrange(desc(n)) 
+
+
+#by experience category
+q10_exp <- quant_data %>%
+  select(experience_category, q10_col) %>%
+  rename(Priority_Feature = 2) %>%
+  filter(
+    !is.na(Priority_Feature),
+    Priority_Feature != "",
+    !is.na(experience_category)
+  ) %>%
+  mutate(
+    Priority_Feature = as.character(Priority_Feature)
+  ) %>%
+  mutate(
+    Priority_Feature = case_when(
+      grepl("experience schemes", Priority_Feature, ignore.case = TRUE) ~ 
+        "Cross-sector experience schemes",
+      grepl("career planner", Priority_Feature, ignore.case = TRUE) ~ 
+        "An interactive, personalised, online career planner",
+      grepl("development schemes", Priority_Feature, ignore.case = TRUE) ~ 
+        "Cross-sector development schemes",
+      grepl("qualification or accreditation", Priority_Feature, ignore.case = TRUE) ~ 
+        "A new qualification or accreditation",
+      grepl("recognition", Priority_Feature, ignore.case = TRUE) ~ 
+        "Recognition of your existing qualifications",
+      grepl("directory of learning", Priority_Feature, ignore.case = TRUE) ~ 
+        "A centralised directory of learning and development",
+      grepl("discount", Priority_Feature, ignore.case = TRUE) ~ 
+        "Discounts on courses and qualifications",
+      grepl("jobs board", Priority_Feature, ignore.case = TRUE) ~ 
+        "A cross-sector jobs board",
+      grepl("repository", Priority_Feature, ignore.case = TRUE) ~ 
+        "A centralised repository of economic crime knowledge",
+      grepl("primer", Priority_Feature, ignore.case = TRUE) ~ 
+        "Easy to digest introductory primers",
+      grepl("tools and software", Priority_Feature, ignore.case = TRUE) ~ 
+        "Training on specific tools and software",
+      grepl("online learning", Priority_Feature, ignore.case = TRUE) ~ 
+        "Cross-sector online learning",
+      TRUE ~ Priority_Feature
+    )
+  )
+
+q10_experience_table <- q10_exp %>%
+  group_by(experience_category, Priority_Feature) %>%
+  summarise(n = n()) %>%
+  ungroup() %>%
+  group_by(experience_category) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  ) %>%
+  ungroup()
+
+
+#highest priority for each category
+q10_highest <- q10_experience_table %>%
+  group_by(experience_category) %>%
+  filter(n == max(n)) %>%
+  ungroup()
+
+q10_highest$experience_category <- factor(
+  q10_highest$experience_category,
+  levels = c(
+    "No experience/Trainee (0 Years)",
+    "Practitioner (1-5 Years)",
+    "Senior Practitioner (6-9 Years)",
+    "Senior Lead Level (10+ Years)"
+  )
+)
+
+q10_highest <- q10_highest %>%
+  arrange(experience_category)
+
+
+
+
+
+#Q11 - Connect and Collab
+
+#Q11 prep function
+prep_q11 <- function(data) {
+  
+  q11_col <- grep("^Q11\\.", names(data), value = TRUE)
+  
+  q11_long <- data %>%
+    select(one_of(q11_col)) %>%
+    gather(
+      key = "AECP_Offer",
+      value = "Response"
+    ) %>%
+    filter(
+      !is.na(Response),
+      Response != ""
+    )%>% 
+    mutate(
+      AECP_Offer = case_when(
+        grepl("^Q11\\.1\\.", AECP_Offer) ~ "Directory and messaging system",
+        grepl("^Q11\\.2\\.", AECP_Offer) ~ "A closed online forum",
+        grepl("^Q11\\.3\\.", AECP_Offer) ~ "Dedicated economic crime related news and blog feeds",
+        grepl("^Q11\\.4\\.", AECP_Offer) ~ "In person networking events",
+        grepl("^Q11\\.5\\.", AECP_Offer) ~ "National conferences",
+        grepl("^Q11\\.6\\.", AECP_Offer) ~ "Regional events",
+        grepl("^Q11\\.7\\.", AECP_Offer) ~ "Awards and recognition events",
+        grepl("^Q11\\.8\\.", AECP_Offer) ~ "Online events",
+        grepl("^Q11\\.9\\.", AECP_Offer) ~ "Solution-focused collaboration events",
+        grepl("^Q11\\.10\\.", AECP_Offer) ~ "Challenges, and competition events",
+        grepl("^Q11\\.11\\.", AECP_Offer) ~ "Economic crime focussed podcasts and interviews",
+        grepl("^Q11\\.12\\.", AECP_Offer) ~ "Interactive sessions",
+        TRUE ~ AECP_Offer
+      )
+    )
+  
+  # Remove Q9.1, Q9.2 etc. from Offer labels if required
+  q11_long$AECP_Offer <- sub("^Q11\\.[0-9]+\\..?", "", q11_long$AECP_Offer)
+  
+  # Fix response order
+  q11_long$Response <- factor(
+    q11_long$Response,
+    levels = c(
+      "Highly likely",
+      "Likely",
+      "Unlikely",
+      "Highly unlikely"
+    )
+  )
+  
+  # Create summary
+  q11_table <- q11_long %>%
+    group_by(AECP_Offer, Response) %>%
+    summarise(n = n()) %>%
+    ungroup() %>%
+    group_by(AECP_Offer) %>%
+    mutate(
+      Percentage = round(n / sum(n) * 100, 1)
+    ) %>%
+    ungroup()
+  
+  return(q11_table)
+}
+
+#Apply to datasets
+q11_trainee <- prep_q11(trainee)
+
+q11_practitioner <- prep_q11(practitioner)
+
+q11_senior_practitioner <- prep_q11(senior_practitioner)
+
+q11_senior_lead <- prep_q11(senior_lead)
+
+
+
+
+
+
+
+#Q12 - Highst priority offer
+q12_col <- grep("^Q12\\.", names(quant_data), value = TRUE) 
+
+q12_long <- quant_data %>%
+  select(q12_col) %>%
+  rename(Priority_Offer = 1) %>%
+  filter(
+    !is.na(Priority_Offer),
+    Priority_Offer != ""
+  ) %>%
+  mutate(
+    Priority_Offer = as.character(Priority_Offer)
+  ) %>%
+  mutate(
+    Priority_Offer = case_when(
+      grepl("messaging system", Priority_Offer, ignore.case = TRUE) ~ 
+        "Directory and messaging system",
+      grepl("online forum", Priority_Offer, ignore.case = TRUE) ~ 
+        "A closed online forum",
+      grepl("news and blog feeds", Priority_Offer, ignore.case = TRUE) ~ 
+        "Dedicated economic crime related news and blog feeds",
+      grepl("networking events", Priority_Offer, ignore.case = TRUE) ~ 
+        "In person networking events",
+      grepl("National", Priority_Offer, ignore.case = TRUE) ~ 
+        "National conferences",
+      grepl("Regional", Priority_Offer, ignore.case = TRUE) ~ 
+        "Regional events",
+      grepl("Awards", Priority_Offer, ignore.case = TRUE) ~ 
+        "Awards and recognition events",
+      grepl("Online events", Priority_Offer, ignore.case = TRUE) ~ 
+        "Online events",
+      grepl("Solution orientated", Priority_Offer, ignore.case = TRUE) ~ 
+        "Solution-focused collaboration events",
+      grepl("Challenges", Priority_Offer, ignore.case = TRUE) ~ 
+        "Challenges, and competition events",
+      grepl("podcasts and interviews", Priority_Offer, ignore.case = TRUE) ~ 
+        "Economic crime focussed podcasts and interviews",
+      grepl("Interactive sessions", Priority_Offer, ignore.case = TRUE) ~ 
+        "Interactive sessions",
+      TRUE ~ Priority_Offer
+    )
+  )
+
+q12_table <- q12_long %>%
+  group_by(Priority_Offer) %>%
+  summarise(
+    n = n()
+  ) %>%
+  ungroup() %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  ) %>%
+  arrange(desc(n)) 
+
+
+#by experience category
+q12_exp <- quant_data %>%
+  select(experience_category, q12_col) %>%
+  rename(Priority_Offer = 2) %>%
+  filter(
+    !is.na(Priority_Offer),
+    Priority_Offer != "",
+    !is.na(experience_category)
+  ) %>%
+  mutate(
+    Priority_Offer = as.character(Priority_Offer)
+  ) %>%
+  mutate(
+    Priority_Offer = case_when(
+      grepl("messaging system", Priority_Offer, ignore.case = TRUE) ~ 
+        "Directory and messaging system",
+      grepl("online forum", Priority_Offer, ignore.case = TRUE) ~ 
+        "A closed online forum",
+      grepl("news and blog feeds", Priority_Offer, ignore.case = TRUE) ~ 
+        "Dedicated economic crime related news and blog feeds",
+      grepl("networking events", Priority_Offer, ignore.case = TRUE) ~ 
+        "In person networking events",
+      grepl("National", Priority_Offer, ignore.case = TRUE) ~ 
+        "National conferences",
+      grepl("Regional", Priority_Offer, ignore.case = TRUE) ~ 
+        "Regional events",
+      grepl("Awards", Priority_Offer, ignore.case = TRUE) ~ 
+        "Awards and recognition events",
+      grepl("Online events", Priority_Offer, ignore.case = TRUE) ~ 
+        "Online events",
+      grepl("Solution orientated", Priority_Offer, ignore.case = TRUE) ~ 
+        "Solution-focused collaboration events",
+      grepl("Challenges", Priority_Offer, ignore.case = TRUE) ~ 
+        "Challenges, and competition events",
+      grepl("podcasts and interviews", Priority_Offer, ignore.case = TRUE) ~ 
+        "Economic crime focussed podcasts and interviews",
+      grepl("Interactive sessions", Priority_Offer, ignore.case = TRUE) ~ 
+        "Interactive sessions",
+      TRUE ~ Priority_Offer
+    )
+  )
+
+q12_experience_table <- q12_exp %>%
+  group_by(experience_category, Priority_Offer) %>%
+  summarise(n = n()) %>%
+  ungroup() %>%
+  group_by(experience_category) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  ) %>%
+  ungroup()
+
+
+#highest priority for each category
+q12_highest <- q12_experience_table %>%
+  group_by(experience_category) %>%
+  filter(n == max(n)) %>%
+  ungroup()
+
+q12_highest$experience_category <- factor(
+  q12_highest$experience_category,
+  levels = c(
+    "No experience/Trainee (0 Years)",
+    "Practitioner (1-5 Years)",
+    "Senior Practitioner (6-9 Years)",
+    "Senior Lead Level (10+ Years)"
+  )
+)
+
+q12_highest <- q12_highest %>%
+  arrange(experience_category)
+
+
+
+
+
+
+#Q13 - Preferences
+q13_col <- grep("^Q13\\.", names(quant_data), value = TRUE) 
+
+#Convert to long format
+q13_long <- quant_data %>%
+  select(q13_col) %>%
+  gather(
+    key = "Preference_Pair",
+    value = "Response"
+  ) %>%
+  filter(
+    !is.na(Response),
+    Response != ""
+  ) %>% 
+  mutate(
+    Preference_Pair = case_when(
+      grepl("^Q13\\.1\\..", Preference_Pair) ~ "Written content vs Audio-visual content",
+      grepl("^Q13\\.2\\..", Preference_Pair) ~ "Explanations and discussions vs Practical and hands on",
+      grepl("^Q13\\.3\\..", Preference_Pair) ~ "Physical copies vs digital copies",
+      grepl("^Q13\\.4\\..", Preference_Pair) ~ "In-person events vs Online events",
+      grepl("^Q13\\.5\\..", Preference_Pair) ~ "Group learning vs Individual learning",
+      grepl("^Q13\\.6\\..", Preference_Pair) ~ "Long form content vs Short form content",
+      grepl("^Q13\\.7\\..", Preference_Pair) ~ "Be notified vs Proavticely check",
+      TRUE ~ Preference_Pair
+    ),
+    # Collapse the five responses into three groups
+    Preference_Group = case_when(
+      Response %in% c(
+        "Strongly agree with the left statement",
+        "Agree with the left statement"
+      ) ~ "Left preference",
+      
+      Response == "Agree with both equally" ~
+        "Both equally",
+      
+      Response %in% c(
+        "Agree with the right statement",
+        "Strongly agree with the right statement"
+      ) ~ "Right preference",
+      
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(Preference_Group))
+  
+
+#Summary table
+q13_table <- q13_long %>%
+  count(
+    Preference_Pair,
+    Preference_Group
+  ) %>%
+  group_by(Preference_Pair) %>%
+  mutate(
+    Total_n = sum(n),
+    Percentage = round(
+      n / Total_n * 100,
+      1
+    )
+  ) %>%
+  ungroup()
+
+
+
+#Separate left and right statements
+q13_statements <- data.frame(
+  
+  Preference_Pair = c(
+    "Written content vs Audio-visual content",
+    "Explanations and discussions vs Practical and hands on",
+    "Physical copies vs digital copies",
+    "In-person events vs Online events",
+    "Group learning vs Individual learning",
+    "Long form content vs Short form content",
+    "Be notified vs Proavticely check"
+  ),
+  
+  Left_Statement = c(
+    "Written content",
+    "Explanations and discussions",
+    "Physical copies",
+    "In-person events",
+    "Group learning",
+    "Long-form content",
+    "Be notified"
+  ),
+  
+  Right_Statement = c(
+    "Audio-visual content",
+    "Practical and hands-on",
+    "Digital copies",
+    "Online events",
+    "Individual learning",
+    "Short-form content",
+    "Proactively check"
+  ),
+  
+  stringsAsFactors = FALSE
+)
+
+
+#Display table
+q13_display <- q13_table %>%
+  select(
+    Preference_Pair,
+    Preference_Group,
+    Percentage
+  ) %>%
+  spread(
+    key = Preference_Group,
+    value = Percentage,
+    fill = 0
+  ) %>%
+  left_join(
+    q13_statements,
+    by = "Preference_Pair"
+  ) %>%
+  select(
+    Left_Statement,
+    `Left preference`,
+    `Both equally`,
+    Right_Statement,
+    `Right preference`
+  ) %>%
+  rename(
+    "Left statement" = Left_Statement,
+    "Left %" = `Left preference`,
+    "Both equally %" = `Both equally`,
+    "Right statement" = Right_Statement,
+    "Right %" = `Right preference`
+  ) %>%
+  mutate(
+    `Left %` = paste0(`Left %`, "%"),
+    `Both equally %` = paste0(`Both equally %`, "%"),
+    `Right %` = paste0(`Right %`, "%")
+  )
+
+
+
+
+
+
+#Q15 - Social media
+q15_col <- grep("^Q15\\.", names(quant_data), value = TRUE) 
+
+#Convert to long format
+q15_long <- quant_data %>%
+  select(q15_col) %>%
+  gather(
+    key = "Social_Media",
+    value = "Response"
+  ) %>%
+  filter(
+    !is.na(Response),
+    Response != "",
+    Response != "-"
+  ) %>% 
+  mutate(
+    Social_Media = case_when(
+      grepl("^Q15\\.1\\..", Social_Media) ~ "Regularly visit social media sites",
+      grepl("^Q15\\.2\\..", Social_Media) ~ "Regularly visit professional networking sites",
+      grepl("^Q15\\.3\\..", Social_Media) ~ "Regularly visit social networking sites",
+      grepl("^Q15\\.4\\..", Social_Media) ~ "Regularly visit online forums",
+      grepl("^Q15\\.5\\..", Social_Media) ~ "Regularly post",
+      grepl("^Q15\\.6\\..", Social_Media) ~ "More likely to use closed groups/post privately",
+      TRUE ~ Social_Media
+    )
+  )
+
+#Set response order
+q15_long$Response <- factor(
+  q15_long$Response,
+  levels = c(
+    "Strongly agree",
+    "Agree",
+    "Disagree",
+    "Strongly disagree"
+  )
+)
+
+#Summary table
+q15_table <- q15_long %>%
+  group_by(Social_Media, Response) %>%
+  summarise(
+    n = n()
+  ) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  ) %>%
+  ungroup()
+
+
+
+
+
+#Q16 - Where are you based?
+q16_col <- grep("^Q16\\.", names(quant_data), value = TRUE) 
+
+q16_table <- quant_data %>% 
+  select(q16_col) %>% 
+  rename(`Where are you based?` = Q16..Are.you.based.in.the.United.Kingdom.or.internationally.) %>% 
+  filter(
+    !is.na(`Where are you based?`),
+    `Where are you based?` != "",
+    `Where are you based?` != "-"
+  ) %>% 
+  count(Response = `Where are you based?`) %>%
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  )
+
+
+
+  
+
+#Q17 - International
+q17_col <- grep("^Q17\\.", names(quant_data), value = TRUE) 
+
+q17_table <- quant_data %>% 
+  select(q17_col) %>% 
+  rename(`Where are you based?` = Q17..Please.select.the.country.where.you.are.primarily.based.) %>% 
+  filter(
+    !is.na(`Where are you based?`),
+    `Where are you based?` != "",
+    `Where are you based?` != "-"
+  ) %>% 
+  count(Response = `Where are you based?`) 
+
+
+
+
+
+#Q18 - UK-based
+q18_col <- grep("^Q18\\.", names(quant_data), value = TRUE) 
+
+q18_table <- quant_data %>% 
+  select(q18_col) %>% 
+  rename(`Where are you based?` = Q18..To.help.us.make.sure.we.plan.future.events.and.engagement.appropriately..please.select.the.area.that.you.are.primarily.based.) %>% 
+  filter(
+    !is.na(`Where are you based?`),
+    `Where are you based?` != "",
+    `Where are you based?` != "-"
+  ) %>% 
+  count(Response = `Where are you based?`) %>% 
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  )
+
+
+
+
+
+#Q19 - Respondents age
+q19_col <- grep("^Q19\\.", names(quant_data), value = TRUE) 
+
+q19_table <- quant_data %>% 
+  select(q19_col) %>% 
+  rename(`Respondents Age` = Q19..To.help.us.better.understand.our.audience..please.let.us.know.which.age.bracket.you.are.in.) %>% 
+  filter(
+    !is.na(`Respondents Age`),
+    `Respondents Age` != "",
+    `Respondents Age` != "-"
+  ) %>% 
+  count(Response = `Respondents Age`) %>% 
+  mutate(
+    Percentage = round(n / sum(n) * 100, 1)
+  )
+
+
+q19_table$Response <- factor(
+  q19_table$Response,
+  levels = c(
+    "18-24",
+    "25-34",
+    "35-44",
+    "45-54",
+    "55-64",
+    "65-74"
+  )
+)
