@@ -1,0 +1,1518 @@
+library(tidyverse)
+library(readxl)
+library(ggplot2)
+library(tidyr)
+library(dplyr)
+library(purrr)
+library(readr)
+library(plotly)
+library(gridExtra)
+library(grid)
+library(ggrepel)
+
+#ensure the data upload and cleaning file and analysis file have been run with up-to-date data
+
+#AECP Awareness (Q1)
+q1_plot <- ggplot(
+  q1_table,
+  aes(x = Response, y = Percentage, fill = Response)
+) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    vjust = -0.4,
+    size = 4
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Not at all aware" = "#E51725",
+      "Somewhat aware"   = "#5F36B2",
+      "Very aware"       = "#0095B2"
+    )
+  ) +
+  labs(
+    title = "Awareness of AECP",
+    x = NULL,
+    y = "Percentage of respondents"
+  ) +
+  scale_y_continuous(
+    limits = c(0, 100),
+    expand = c(0, 0)
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(size = 11),
+    plot.title = element_text(size = 14, face = "bold")
+  )
+
+
+print(q1_plot)
+
+ggsave(
+  filename = "filepath/Awareness of AECP.png",
+  plot = q1_plot,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Survey Awareness (Q2)
+q2_plot <- ggplot(
+  q2_table,
+  aes(x = Response, y = Percentage, fill = Response)
+) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    vjust = -0.4,
+    size = 4
+  ) +
+  scale_fill_manual(
+    values = c(
+      "#E51725",
+      "#161466",
+      "#5F36B2",
+      "#463A5E",
+      "#0095B2",
+      "#5952CC",
+      "#006A80",
+      "#FF6670")
+  ) +
+  labs(
+    title = "Survey Awareness",
+    x = NULL,
+    y = "Percentage of respondents"
+  ) +
+  scale_y_continuous(
+    limits = c(0, 75),
+    expand = c(0, 0)
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(size = 11),
+    plot.title = element_text(size = 14, face = "bold")
+  )
+
+print(q2_plot)
+#exported png is a zoomed out one so that all the text is visible
+
+ggsave(
+  filename = "Survey Awareness.png",
+  plot = q2_plot,
+  path =  "filepath/",
+  width = 25,
+  height = 8,
+  dpi = 300
+)
+
+
+
+#Baseline Experience (Q3)
+q3_plot <- ggplot(
+  q3_table,
+  aes(
+    x = reorder(Response, Percentage),
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col() +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    hjust = -0.2
+  ) +
+  coord_flip() +
+  labs(
+    x = NULL,
+    y = "Percentage",
+    title = "Baseline Experience"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(q3_table$Percentage) * 1.15),
+    expand = c(0, 0)
+  ) +
+  guides(fill = "none") +
+  theme_minimal()
+
+
+print(q3_plot)
+
+ggsave(
+  filename = "Baseline Experience bar chart.png",
+  plot = q3_plot,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+q3_pie <- ggplot(
+  q3_table,
+  aes(
+    x = "",
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col(width = 1) +
+  coord_polar(theta = "y") +
+  geom_text(
+    aes(
+      label = ifelse(Percentage > 2.1, paste0(Percentage, "%"), "")
+    ),
+    position = position_stack(vjust = 0.5)
+  ) +
+  labs(
+    title = "Baseline Experience",
+    fill = "Response"
+  ) +
+  theme_void()
+
+print(q3_pie)
+
+ggsave(
+  filename = "Baseline Experience pie chart.png",
+  plot = q3_pie,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+#Baseline Occupations (Q4)
+q4_plot <- ggplot(
+  q4_table,
+  aes(
+    x = reorder(Response, Percentage),
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col() +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    hjust = -0.2,
+    size = 4,
+    fontface = "bold"
+  ) +
+  coord_flip() +
+  labs(
+    x = NULL,
+    y = "Percentage",
+    title = "Baseline Occupations"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(q4_table$Percentage) * 1.15),
+    expand = c(0, 0)
+  ) +
+  guides(fill = "none") +
+  theme_minimal() +
+  theme(
+    axis.text.y = element_text(
+      size = 11,
+      face = "bold"
+    )
+  )
+
+
+print(q4_plot)
+
+ggsave(
+  filename = "Baseline Occupations bar chart.png",
+  plot = q4_plot,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+# Calculate midpoint of each pie slice
+q4_table <- q4_table %>%
+  mutate(
+    ymax = cumsum(Percentage),
+    ymin = lag(ymax, default = 0),
+    label_position = (ymax + ymin) / 2
+  )
+
+
+q4_pie <- ggplot(
+  q4_table,
+  aes(
+    x = "",
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col(width = 1) +
+  coord_polar(theta = "y") +
+  geom_text(
+    aes(
+      label = ifelse(Percentage > 3.2, paste0(Percentage, "%"), "")
+    ),
+    position = position_stack(vjust = 0.5)
+  ) +
+  labs(
+    title = "Baseline Experience",
+    fill = "Response"
+  ) +
+  theme_void()
+
+print(q4_pie)
+
+
+ggsave(
+  filename = "Baseline Occupations pie chart.png",
+  plot = q4_pie,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Routes in Q5)
+aecp_colours <- c(
+  "Agree" = "#00A6A6",
+  "Disagree" = "#E85D75",
+  "Not applicable" = "#6C63A8"
+)
+
+
+q5_bar <- ggplot(
+  q5_table,
+  aes(
+    x = Question,
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col(
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    position = position_dodge(width = 0.8),
+    hjust = -0.2,
+    size = 3
+  ) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c(
+      "Agree" = "#00A6A6",
+      "Disagree" = "#E85D75",
+      "Not applicable" = "#6C63A8"
+    )
+  ) +
+  labs(
+    title = "Routes into an Economic Crime Career",
+    x = NULL,
+    y = "Percentage of respondents",
+    fill = "Response"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    panel.grid.major.y = element_blank()
+  )
+
+print(q5_bar)
+
+ggsave(
+  filename = "Routes in.png",
+  plot = q5_bar,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+#Cumulative Experience (Q6)
+experience_table$experience_category <- factor(
+  experience_table$experience_category,
+  levels = c(
+    "No experience/Trainee (0 Years)",
+    "Practitioner (1-5 Years)",
+    "Senior Practitioner (6-9 Years)",
+    "Senior Lead Level (10+ Years)"
+  )
+)
+
+aecp_colours <- c(
+  "No experience/Trainee (0 Years)" = "#00A6A6",
+  "Practitioner (1-5 Years)"          = "#0072B2",
+  "Senior Practitioner (6-9 Years)"   = "#5B4B9A",
+  "Senior Lead Level (10+ Years)"     = "#E83E8C"
+)
+
+q6_plot <- ggplot(
+  experience_table,
+  aes(
+    x = experience_category,
+    y = Percentage,
+    fill = experience_category
+  )
+) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = paste0(round(Percentage, 1), "%")),
+    vjust = -0.5,
+    size = 4
+  ) +
+  scale_fill_manual(
+    values = aecp_colours
+  ) +
+  labs(
+    title = "Distribution of economic crime experience",
+    x = NULL,
+    y = "Percentage of respondents"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(experience_table$Percentage) * 1.15),
+    expand = c(0, 0)
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(
+      angle = 20,
+      hjust = 1,
+      size = 13,
+      face = "bold"
+    )
+  )
+
+print(q6_plot)
+
+
+ggsave(
+  filename = "Cumulative experience bar chart.png",
+  plot = q6_plot,
+  path =  "filepath/",
+  width = 16,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+# Calculate the midpoint of each pie slice
+experience_table <- experience_table %>%
+  arrange(desc(experience_category)) %>%
+  mutate(
+    ymax = cumsum(Percentage),
+    ymin = lag(ymax, default = 0),
+    label_position = (ymax + ymin) / 2
+  )
+
+
+q6_pie <- ggplot(
+  experience_table,
+  aes(
+    x = 1,
+    y = Percentage,
+    fill = experience_category
+  )
+) +
+  geom_col(
+    width = 1,
+    colour = "white"
+  ) +
+  coord_polar(theta = "y") +
+  
+  # Labels around the outside
+  geom_text_repel(
+    aes(
+      x = 1.55,
+      y = label_position,
+      label = paste0(Percentage, "%")
+    ),
+    size = 6,
+    nudge_x = 0.4,
+    direction = "y",
+    hjust = 0.5,
+    segment.colour = "grey50",
+    segment.size = 0.4,
+    show.legend = FALSE
+  ) +
+  
+  scale_fill_manual(values = aecp_colours) +
+  
+  labs(
+    title = "Distribution of Economic Crime Experience",
+    fill = "Experience level"
+  ) +
+  
+  xlim(0.5, 2) +
+  theme_void()+
+  theme(
+    plot.title = element_text(size = 18),
+    legend.title = element_text(size = 16),
+    legend.text = element_text(size = 14)
+  )
+
+print(q6_pie)
+
+
+ggsave(
+  filename = "Cumulative Experience pie chart.png",
+  plot = q6_pie,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Cumulative Knowledge (Q7)
+knowledge_table$knowledge_category <- factor(
+  knowledge_table$knowledge_category,
+  levels = c(
+    "No experience/Trainee (0 Years)",
+    "Practitioner (1-5 Years)",
+    "Senior Practitioner (6-9 Years)",
+    "Senior Lead Level (10+ Years)"
+  )
+)
+
+aecp_colours <- c(
+  "No experience/Trainee (0 Years)" = "#00A6A6",
+  "Practitioner (1-5 Years)"          = "#0072B2",
+  "Senior Practitioner (6-9 Years)"   = "#5B4B9A",
+  "Senior Lead Level (10+ Years)"     = "#E83E8C"
+)
+
+q7_plot <- ggplot(
+  knowledge_table,
+  aes(
+    x = knowledge_category,
+    y = Percentage,
+    fill = knowledge_category
+  )
+) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = paste0(round(Percentage, 1), "%")),
+    vjust = -0.5,
+    size = 4
+  ) +
+  scale_fill_manual(
+    values = aecp_colours
+  ) +
+  labs(
+    title = "Distribution of economic crime knowledge",
+    x = NULL,
+    y = "Percentage of respondents"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(knowledge_table$Percentage) * 1.15),
+    expand = c(0, 0)
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(
+      angle = 20,
+      hjust = 1,
+      size = 13,
+      face = "bold"
+    )
+  )
+
+print(q7_plot)
+
+
+ggsave(
+  filename = "Cumulative Knowledge bar chart.png",
+  plot = q7_plot,
+  path =  "filepath/",
+  width = 16,
+  height = 6,
+  dpi = 300
+)
+
+
+
+# Calculate the midpoint of each pie slice
+knowledge_table <- knowledge_table %>%
+  arrange(desc(knowledge_category)) %>%
+  mutate(
+    ymax = cumsum(Percentage),
+    ymin = lag(ymax, default = 0),
+    label_position = (ymax + ymin) / 2
+  )
+
+
+q7_pie <- ggplot(
+  knowledge_table,
+  aes(
+    x = 1,
+    y = Percentage,
+    fill = knowledge_category
+  )
+) +
+  geom_col(
+    width = 1,
+    colour = "white"
+  ) +
+  coord_polar(theta = "y") +
+  
+  # Labels around the outside
+  geom_text_repel(
+    aes(
+      x = 1.55,
+      y = label_position,
+      label = paste0(Percentage, "%")
+    ),
+    size = 6,
+    nudge_x = 0.4,
+    direction = "y",
+    hjust = 0.5,
+    segment.colour = "grey50",
+    segment.size = 0.4,
+    show.legend = FALSE
+  ) +
+  
+  scale_fill_manual(values = aecp_colours) +
+  
+  labs(
+    title = "Distribution of Economic Crime Knowledge",
+    fill = "Experience level"
+  ) +
+  
+  xlim(0.5, 2) +
+  theme_void()+
+  theme(
+    plot.title = element_text(size = 18),
+    legend.title = element_text(size = 16),
+    legend.text = element_text(size = 14)
+  )
+
+print(q7_pie)
+
+
+ggsave(
+  filename = "Cumulative Knowledge pie chart.png",
+  plot = q7_pie,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+#Distribution of routes by experience
+q7_chart <- ggplot(
+  q7_table,
+  aes(
+    x = Education_Label,
+    y = Percentage,
+    fill = Time
+  )
+) +
+  geom_col(
+    width = 0.7,
+    colour = "white"
+  ) +
+  coord_flip() +
+  
+  scale_y_continuous(
+    limits = c(0, 100.1),
+    breaks = seq(0, 100, 20),
+    labels = function(x) paste0(x, "%"),
+    expand = c(0, 0)
+  ) +
+  
+  labs(
+    title = "Time spent building economic crime knowledge",
+    subtitle = "Of respondents with experience, where did they obtain it?",
+    x = NULL,
+    y = "Percentage",
+    fill = "Time spent"
+  ) +
+  
+  theme_minimal() +
+  
+  theme(
+    legend.position = "bottom",
+    panel.grid.major.y = element_blank(),
+    axis.text.y = element_text(
+      size = 12,
+      face = "bold"
+    ),
+    plot.title = element_text(
+      face = "bold",
+      size = 16
+    ),
+    legend.text = element_text(size = 11),
+    legend.title = element_text(size = 12)
+  )
+
+
+print(q7_chart)
+
+
+ggsave(
+  filename = "Knowledge routes.png",
+  plot = q7_chart,
+  path =  "filepath/",
+  width = 12,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q8 - Sector experience
+#Distribution of routes by experience
+q8_chart <- ggplot(
+  q8_table,
+  aes(
+    x = Sector_Label,
+    y = Percentage,
+    fill = Time
+  )
+) +
+  geom_col(
+    width = 0.7,
+    colour = "white"
+  ) +
+  coord_flip() +
+  
+  scale_y_continuous(
+    limits = c(0, 100.5),
+    breaks = seq(0, 100, 20),
+    labels = function(x) paste0(x, "%"),
+    expand = c(0, 0)
+  ) +
+  
+  labs(
+    title = "Time spent in Economic Crime Sectors",
+    subtitle = "Of respondents with experience, where did they obtain it?",
+    x = NULL,
+    y = "Percentage",
+    fill = "Time spent"
+  ) +
+  
+  theme_minimal() +
+  
+  theme(
+    legend.position = "bottom",
+    panel.grid.major.y = element_blank(),
+    axis.text.y = element_text(
+      size = 12,
+      face = "bold"
+    ),
+    plot.title = element_text(
+      face = "bold",
+      size = 16
+    ),
+    legend.text = element_text(size = 11),
+    legend.title = element_text(size = 12)
+  )
+
+
+
+print(q8_chart)
+
+
+ggsave(
+  filename = "Sector experience chart.png",
+  plot = q8_chart,
+  path =  "filepath/",
+  width = 14,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q9 - AECP Desirable Features
+
+aecp_q9_colours <- c(
+  "Highly desirable" = "#003B5C",
+  "Somewhat desirable" = "#00A6A6",
+  "Somewhat undesirable" = "#F2A900",
+  "Highly undesirable" = "#D95F59"
+)
+
+
+plot_q9 <- function(q9_data, experience_name) {
+  
+  ggplot(
+    q9_data,
+    aes(
+      x = AECP_Feature,
+      y = Percentage,
+      fill = Response
+    )
+  ) +
+    geom_col(
+      width = 0.7,
+      colour = "white"
+    ) +
+    coord_flip() +
+    scale_fill_manual(
+      values = aecp_q9_colours,
+      drop = FALSE
+    ) +
+    scale_y_continuous(
+      limits = c(0, 100.5),
+      breaks = seq(0, 100, 20)
+    ) +
+    labs(
+      title = "Desirable career and professional development features",
+      subtitle = experience_name,
+      x = NULL,
+      y = "Percentage of respondents",
+      fill = NULL
+    ) +
+    theme_minimal() +
+    theme(
+      legend.position = "bottom",
+      panel.grid.major.y = element_blank()
+    )
+}
+
+
+#Apply to datasets
+q9_chart_trainee <- plot_q9(
+  q9_trainee,
+  "No experience/Trainee"
+)
+print(q9_chart_trainee)
+
+ggsave(
+  filename = "AECP Features - Trainee.png",
+  plot = q9_chart_trainee,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+q9_chart_practitioner<- plot_q9(
+  q9_practitioner,
+  "Practitioner"
+)
+print(q9_chart_practitioner)
+
+ggsave(
+  filename = "AECP Features - Practitioner.png",
+  plot = q9_chart_practitioner,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+q9_chart_senior_practitioner <- plot_q9(
+  q9_senior_practitioner,
+  "Senior Practitioner"
+)
+print(q9_chart_senior_practitioner)
+
+ggsave(
+  filename = "AECP Features - Senior Practitioner.png",
+  plot = q9_chart_senior_practitioner,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+q9_chart_senior_lead <- plot_q9(
+  q9_senior_lead,
+  "Senior Lead Level"
+)
+print(q9_chart_senior_lead)
+
+ggsave(
+  filename = "AECP Features - Senior Lead.png",
+  plot = q9_chart_senior_lead,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+#Q10 - Highest priority feature
+q10_chart <- ggplot(
+  q10_table,
+  aes(
+    x = reorder(Priority_Feature, n),
+    y = Percentage
+  )
+) +
+  geom_col(
+    fill = "#00A6A6",
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    hjust = -0.2,
+    size = 3.5
+  ) +
+  coord_flip() +
+  labs(
+    title = "Highest priority feature for AECP",
+    subtitle = "What practical career/development capabilities should AECP provide?",
+    x = NULL,
+    y = "Percentage of respondents"
+  ) +
+  expand_limits(
+    y = max(q10_table$Percentage) + 5
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.y = element_text(
+      face = "bold",
+      size = 11
+    )
+  )
+
+print(q10_chart)
+
+
+ggsave(
+  filename = "AECP Priority Feature.png",
+  plot = q10_chart,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+#highest priority for each experience category
+q10_display <- q10_highest %>%
+  select(
+    experience_category,
+    Priority_Feature,
+    Percentage
+  ) %>%
+  rename(
+    "Experience level" = experience_category,
+    "Highest priority AECP feature" = Priority_Feature,
+    "Percentage" = Percentage
+  ) %>%
+  mutate(
+    Percentage = paste0(Percentage, "%")
+  )
+
+# Simple table theme
+q10_theme <- ttheme_minimal(
+  base_size = 10,
+  
+  colhead = list(
+    fg_params = list(
+      col = "white",
+      fontface = "bold"
+    ),
+    bg_params = list(
+      fill = "#00A6A6",
+      col = "white"
+    )
+  )
+)
+
+# Create table without row numbers
+q10_pretty_table <- tableGrob(
+  q10_display,
+  rows = NULL,
+  theme = q10_theme
+)
+
+grid.newpage()
+grid.draw(q10_pretty_table)
+
+ggsave(
+  filename = "AECP Priority by experience.png",
+  plot = q10_pretty_table,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+#Q11 - Connect and Collab
+
+aecp_q11_colours <- c(
+  "Highly likely" = "#003B5C",
+  "Likely" = "#00A6A6",
+  "Unlikely" = "#F2A900",
+  "Highly unlikely" = "#D95F59"
+)
+
+
+plot_q11 <- function(q11_data, experience_name) {
+  
+  ggplot(
+    q11_data,
+    aes(
+      x = AECP_Offer,
+      y = Percentage,
+      fill = Response
+    )
+  ) +
+    geom_col(
+      width = 0.7,
+      colour = "white"
+    ) +
+    coord_flip() +
+    scale_fill_manual(
+      values = aecp_q11_colours,
+      drop = FALSE
+    ) +
+    scale_y_continuous(
+      limits = c(0, 100.5),
+      breaks = seq(0, 100, 20)
+    ) +
+    labs(
+      title = "Desirable connection and collaboration offer",
+      subtitle = experience_name,
+      x = NULL,
+      y = "Percentage of respondents",
+      fill = NULL
+    ) +
+    theme_minimal() +
+    theme(
+      legend.position = "bottom",
+      panel.grid.major.y = element_blank()
+    )
+}
+
+
+#Apply to datasets
+
+q11_chart_trainee <- plot_q11(
+  q11_trainee,
+  "No experience/Trainee"
+)
+print(q11_chart_trainee)
+
+ggsave(
+  filename = "Connect and collab - trainee.png",
+  plot = q11_chart_trainee,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+q11_chart_practitioner<- plot_q11(
+  q11_practitioner,
+  "Practitioner"
+)
+print(q11_chart_practitioner)
+
+ggsave(
+  filename = "Connect and collab - practitioner.png",
+  plot = q11_chart_practitioner,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+q11_chart_senior_practitioner <- plot_q11(
+  q11_senior_practitioner,
+  "Senior Practitioner"
+)
+print(q11_chart_senior_practitioner)
+
+ggsave(
+  filename = "Connect and collab - senior practitioner.png",
+  plot = q11_chart_senior_practitioner,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+q11_chart_senior_lead <- plot_q11(
+  q11_senior_lead,
+  "Senior Lead Level"
+)
+print(q11_chart_senior_lead)
+
+ggsave(
+  filename = "Connect and collab - senior lead.png",
+  plot = q11_chart_senior_lead,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q12 - Highst priority offer
+q12_chart <- ggplot(
+  q12_table,
+  aes(
+    x = reorder(Priority_Offer, n),
+    y = Percentage
+  )
+) +
+  geom_col(
+    fill = "#00A6A6",
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = paste0(Percentage, "%")),
+    hjust = -0.2,
+    size = 3.5
+  ) +
+  coord_flip() +
+  labs(
+    title = "Highest priority offer for AECP",
+    subtitle = "How do members want to connect and engage with the AECP?",
+    x = NULL,
+    y = "Percentage of respondents"
+  ) +
+  expand_limits(
+    y = max(q10_table$Percentage) + 5
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.y = element_text(
+      face = "bold",
+      size = 11
+    )
+  )
+
+print(q12_chart)
+
+ggsave(
+  filename = "AECP Priority offer.png",
+  plot = q12_chart,
+  path =  "filepath/",
+  width = 15,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#highest priority for each experience category
+q12_display <- q12_highest %>%
+  select(
+    experience_category,
+    Priority_Offer,
+    Percentage
+  ) %>%
+  rename(
+    "Experience level" = experience_category,
+    "Highest priority AECP offer" = Priority_Offer,
+    "Percentage" = Percentage
+  ) %>%
+  mutate(
+    Percentage = paste0(Percentage, "%")
+  )
+
+# Simple table theme
+q12_theme <- ttheme_minimal(
+  base_size = 10,
+  
+  colhead = list(
+    fg_params = list(
+      col = "white",
+      fontface = "bold"
+    ),
+    bg_params = list(
+      fill = "#00A6A6",
+      col = "white"
+    )
+  )
+)
+
+# Create table without row numbers
+q12_pretty_table <- tableGrob(
+  q12_display,
+  rows = NULL,
+  theme = q12_theme
+)
+
+grid.newpage()
+grid.draw(q12_pretty_table)
+
+ggsave(
+  filename = "AECP Offer by experience.png",
+  plot = q12_pretty_table,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+
+
+#Q13 - Preferences
+# Create table theme
+q13_theme <- ttheme_minimal(
+  base_size = 11,
+  
+  # Column headings
+  colhead = list(
+    fg_params = list(
+      col = "white",
+      fontface = "bold",
+      fontsize = 11
+    ),
+    bg_params = list(
+      fill = "#00A6A6",
+      col = "white"
+    )
+  ),
+  
+  # Main table cells
+  core = list(
+    fg_params = list(
+      col = "#333333",
+      fontsize = 10
+    ),
+    bg_params = list(
+      fill = rep(
+        c("#FFFFFF", "#F2F7F7"),
+        length.out = nrow(q13_display)
+      ),
+      col = "white"
+    )
+  )
+)
+
+# Create table without row numbers
+q13_pretty_table <- tableGrob(
+  q13_display,
+  rows = NULL,
+  theme = q13_theme
+)
+
+# Make statement columns wider than percentage columns
+q13_pretty_table$widths <- unit(
+  c(
+    2.5,   # Left statement
+    0.8,   # Left %
+    1.1,   # Both equally %
+    2.5,   # Right statement
+    0.8    # Right %
+  ),
+  "in"
+)
+
+# Add title
+q13_title <- textGrob(
+  "Content preferences",
+  gp = gpar(
+    fontsize = 18,
+    fontface = "bold"
+  )
+)
+
+# Display
+grid.newpage()
+
+grid.arrange(
+  q13_title,
+  q13_pretty_table,
+  ncol = 1,
+  heights = c(0.12, 0.88)
+)
+
+
+q13_export <- arrangeGrob(
+  q13_title,
+  q13_pretty_table,
+  ncol = 1,
+  heights = c(0.12, 0.88)
+)
+
+
+ggsave(
+  filename = "Content Preferences.png",
+  plot = q13_export,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q15 - Social media
+q15_colours <- c(
+  "Strongly agree" = "#005B5B",
+  "Agree" = "#00A6A6",
+  "Disagree" = "#A8DADC",
+  "Strongly disagree" = "#457B9D"
+)
+
+
+q15_chart <- ggplot(
+  q15_table,
+  aes(
+    x = Social_Media,
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col(
+    width = 0.7,
+    colour = "white"
+  ) +
+  coord_flip() +
+  scale_fill_manual(values = q15_colours) +
+  scale_y_continuous(
+    labels = function(x) paste0(x, "%"),
+    limits = c(0, 100.5),
+    expand = c(0, 0)
+  ) +
+  labs(
+    title = "Social Media Preferences",
+    x = NULL,
+    y = "Percentage of respondents",
+    fill = NULL
+  ) +
+  guides(
+    fill = guide_legend(
+      nrow = 2,
+      byrow = TRUE
+    )
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom",
+    legend.text = element_text(size = 8),
+    legend.key.size = unit(0.5, "cm")
+  )
+
+print(q15_chart)
+
+ggsave(
+  filename = "Social Media Preferences.png",
+  plot = q15_chart,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q16 Where arer you based?
+q16_display <- q16_table%>%
+  select(
+    Response,
+    n,
+    Percentage
+  ) %>%
+  rename(
+    "Response" = Response,
+    "Number of Responses" = n,
+    "Percentage" = Percentage
+  ) %>%
+  mutate(
+    Percentage = paste0(Percentage, "%")
+  )
+
+# Simple table theme
+q16_theme <- ttheme_minimal(
+  base_size = 10,
+  
+  colhead = list(
+    fg_params = list(
+      col = "white",
+      fontface = "bold"
+    ),
+    bg_params = list(
+      fill = "#00A6A6",
+      col = "white"
+    )
+  )
+)
+
+# Create table without row numbers
+q16_pretty_table <- tableGrob(
+  q16_display,
+  rows = NULL,
+  theme = q16_theme
+)
+
+grid.newpage()
+grid.draw(q16_pretty_table)
+
+ggsave(
+  filename = "Where are you based.png",
+  plot = q16_pretty_table,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q17 - International
+q17_display <- q17_table%>%
+  select(
+    Response,
+    n
+  ) %>%
+  rename(
+    "Response" = Response,
+    "Number of Responses" = n
+  ) 
+
+# Simple table theme
+q17_theme <- ttheme_minimal(
+  base_size = 10,
+  
+  colhead = list(
+    fg_params = list(
+      col = "white",
+      fontface = "bold"
+    ),
+    bg_params = list(
+      fill = "#00A6A6",
+      col = "white"
+    )
+  )
+)
+
+# Create table without row numbers
+q17_pretty_table <- tableGrob(
+  q17_display,
+  rows = NULL,
+  theme = q17_theme
+)
+
+grid.newpage()
+grid.draw(q17_pretty_table)
+
+ggsave(
+  filename = "International.png",
+  plot = q17_pretty_table,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+
+
+
+#Q19 - Respondent's age
+age_colours <- c(
+  "#003B5C",
+  "#007A8A",
+  "#00A6A6",
+  "#5BC8AF",
+  "#A8DADC",
+  "#D9F0F0"
+)
+
+q19_chart <- ggplot(
+  q19_table,
+  aes(
+    x = "",
+    y = Percentage,
+    fill = Response
+  )
+) +
+  geom_col(
+    width = 0.55,
+    colour = "white",
+    linewidth = 0.5
+  ) +
+  coord_flip() +
+  scale_fill_manual(values = age_colours) +
+  geom_text(
+    aes(
+      label = ifelse(
+        Percentage >= 5,
+        paste0(Percentage, "%"),
+        ""
+      )
+    ),
+    position = position_stack(vjust = 0.5),
+    colour = "white",
+    size = 4
+  ) +
+  labs(
+    title = "Age of respondents",
+    x = NULL,
+    y = NULL,
+    fill = "Age group"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank(),
+    legend.position = "bottom",
+    legend.title = element_blank(),
+    plot.title = element_text(face = "bold")
+  )
+
+print(q19_chart)
+
+ggsave(
+  filename = "Age of respondents.png",
+  plot = q19_chart,
+  path =  "filepath/",
+  width = 10,
+  height = 6,
+  dpi = 300
+)
