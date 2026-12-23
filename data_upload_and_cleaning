@@ -1,0 +1,86 @@
+library(tidyverse)
+library(readxl)
+library(ggplot2)
+library(tidyr)
+library(dplyr)
+library(purrr)
+library(readr)
+library(plotly)
+
+
+
+##Data upload
+raw_data <- read.csv('data_pull_date.csv')
+
+##Data cleaning
+clean_data <- raw_data %>% 
+  select(-Name, -Email, -IP.Address, -Unique.ID)
+
+
+#Correcting column names
+#Identify columns called X, X.1, X.2, X.3 etc.
+x_cols <- grepl("^X(\\.\\d+)?$", names(clean_data))
+
+#For each X column, find the first non-empty value and use it as the name
+names(clean_data)[x_cols] <- sapply(clean_data[, x_cols, drop = FALSE], function(x) {
+  
+  x <- as.character(x)
+  
+  # Find first value that isn't NA or blank
+  first_value <- x[!is.na(x) & trimws(x) != ""][1]
+  
+  first_value
+})
+
+
+#Remove 1st 2 empty columns
+clean_data <- clean_data[-c(1,2), ]
+
+
+#Remove special characters
+clean_data[] <- lapply(clean_data, function(x) {
+  if (is.factor(x)) {
+    levels(x) <- gsub("Â", "", levels(x), fixed = TRUE)
+  }
+  if (is.character(x)) {
+    x <- gsub("Â", "", x, fixed = TRUE)
+  }
+  x
+})
+
+clean_data <- clean_data %>% rename(UserID = ï..UserID,
+                                    Additonal_Comment = Q20..If.you.have.any.ideas.or.thoughts.about.what.the.AECP.should.or.should.not.offer.please.provide.them.below..In.your.response..please.do.not.provide.any.identifying.information..Please.note.the.survey.will.submit.when.you.progress.from.this.page..,
+                                    "Q5.1. I know I want a career in economic and I have a clearly defined starting role in mind" = Q5..Please.indicate.how.strongly.you.agree.or.disagree.with.the.following.statements..based.on.your.current.experience.of.looking.to.start.your.career.in.economic.crime..,
+                                    "Q6.1. Investigationse.g. financial Investigator, forensic accountant, disclosure officer" = Q6..How.would.you.best.describe.your.level.of.experience.within.economic.crime.related.roles...A.related.role.is.where.the.majority.of.your.work.had.an.economic.crime.focus...We.recognise.you.may.have.worked.in.sensitive.roles..or.would.prefer.not.to.specify.some.of.your.experience..Where.this.applies..please.select..None..for.the.relevant.areas.and.aggregate.your.unrecorded.experience.under..Other.not.specified...,
+                                    "Q7.1. Academic education e.g. degrees, short courses" = Q7..How.much.time.have.you.spent.building.your.economic.crime.knowledge.through.the.following.routes..If.you.would.like.to.provide.any.further.detail.to.explain.your.answer..an.optional.comment.box.is.below..,
+                                    "Q8.1. Public sector - political e.g. MP" = Q8..How.much.of.your.economic.crime.experience.was.spent.in.each.of.the.following.sectors..Where.your.experience.may.concurrently.have.matched.more.than.one.sector.type.please.use.your.best.judgement.and.focus.on.the.most.appropriate.sector.at.that.time...For.example..if.you.were.employed.for.10.years.within.law.enforcement.as.a.financial.investigator.and.for.3.of.those.years.you.were.embedded.within.a.financial.institution..you.would.count.7.years.under..Law.Enforcement...and.3.for..Anti.Money.Laundering.Regulated.Sector...Alternatively..if.you.were.a.private.sector.consultant.contracted.to.deliver.an.economic.crime.related.project.for.a.police.force.for.2.years..you.would.account.both.years.under..Wider.Private.Sector...If.you.would.like.to.provide.any.further.detail.to.explain.your.answer..an.optional.comment.box.is.below..,
+                                    "Q9.1. Cross-sector experience schemes such as secondments and internships" = Q9..When.thinking.about.your.career.and.professional.development..how.desirable.are.the.following.features.and.offers.to.you.,
+                                    "Q11.1. A directory of economic crime professionals and messaging system" = Q11..When.thinking.about.how.you.would.like.to.connect.and.collaborate.with.the.economic.crime.community..how.likely.is.it.that.you.would.engage.with..and.take.value.from..the.following.,
+                                    "Q13.1. I prefer to consume and learn from written content, such as books, articles, blogs and news stories" = Q13..To.help.us.design.and.deliver.content.that.matches.your.preferences.and.needs..please.compare.the.statements.on.each.side.and.select.whether.either..or.both..are.most.applicable.to.you.,
+                                    "Q15.1. I regularly visit social media sites, such as Instagram, X, or TikTok" = Q15..We.understand.that.not.everyone.is.comfortable.with.social.media.or.similar.tools..So.that.we.can.tailor.our.communications.and.offer.appropriately..please.let.us.know.how.strongly.you.agree.or.disagree.with.the.following.statements..
+                                    )
+
+
+##Separate quant and qual data
+id_cols <- c('UserID', 'UserNo', 'Started.date', 'Started.time', 'Ended.date', 'Ended.time', 
+             'Tracking.Link')
+
+qual_cols <- grep("Comment", names(clean_data), 
+                  ignore.case = FALSE, value = TRUE)
+
+quant_cols <- setdiff(names(clean_data),c(id_cols, qual_cols))
+              
+#Qualitative data              
+qual_data <- clean_data %>% 
+  select(id_cols, qual_cols)
+
+#Quantitative data
+quant_data <- clean_data %>% 
+  select(id_cols, quant_cols)
+
+
+
+##Export
+write.csv(qual_data, file = "qual_data.csv", row.names = FALSE)
+
+write.csv(quant_data, file = "quant_data.csv", row.names = FALSE)
