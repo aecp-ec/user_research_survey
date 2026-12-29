@@ -10,18 +10,20 @@ library(plotly)
 
 
 ##Data upload
-raw_data <- read.csv('data_pull_date.csv')
+raw_data <- read.csv('data_pull_date.csv') #change to correct file name
 
 ##Data cleaning
 clean_data <- raw_data %>% 
-  select(-Name, -Email, -IP.Address, -Unique.ID)
+  select(-Name, -Email, -IP.Address, -Unique.ID) #removes identifiable info
 
 
 #Correcting column names
+#The structure the raw data comes in is messy, including column names
 #Identify columns called X, X.1, X.2, X.3 etc.
 x_cols <- grepl("^X(\\.\\d+)?$", names(clean_data))
 
 #For each X column, find the first non-empty value and use it as the name
+#This then ensures that the colunms with multiple choices can be named to match the survey doc
 names(clean_data)[x_cols] <- sapply(clean_data[, x_cols, drop = FALSE], function(x) {
   
   x <- as.character(x)
@@ -48,6 +50,7 @@ clean_data[] <- lapply(clean_data, function(x) {
   x
 })
 
+#Ensuring the columns have clean names
 clean_data <- clean_data %>% rename(UserID = ï..UserID,
                                     Additonal_Comment = Q20..If.you.have.any.ideas.or.thoughts.about.what.the.AECP.should.or.should.not.offer.please.provide.them.below..In.your.response..please.do.not.provide.any.identifying.information..Please.note.the.survey.will.submit.when.you.progress.from.this.page..,
                                     "Q5.1. I know I want a career in economic and I have a clearly defined starting role in mind" = Q5..Please.indicate.how.strongly.you.agree.or.disagree.with.the.following.statements..based.on.your.current.experience.of.looking.to.start.your.career.in.economic.crime..,
@@ -62,12 +65,15 @@ clean_data <- clean_data %>% rename(UserID = ï..UserID,
 
 
 ##Separate quant and qual data
+#These are the common cols between the data sets
 id_cols <- c('UserID', 'UserNo', 'Started.date', 'Started.time', 'Ended.date', 'Ended.time', 
              'Tracking.Link')
 
+#All the comment cols 
 qual_cols <- grep("Comment", names(clean_data), 
                   ignore.case = FALSE, value = TRUE)
 
+#All the rest of the cols
 quant_cols <- setdiff(names(clean_data),c(id_cols, qual_cols))
               
 #Qualitative data              
@@ -81,6 +87,7 @@ quant_data <- clean_data %>%
 
 
 ##Export
+#No filepath needed, it will save in the folder of the R files
 write.csv(qual_data, file = "qual_data.csv", row.names = FALSE)
 
 write.csv(quant_data, file = "quant_data.csv", row.names = FALSE)
