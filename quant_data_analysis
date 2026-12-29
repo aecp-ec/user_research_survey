@@ -1,3 +1,5 @@
+## MUST ENSURE THAT DATA UPLOAD AND CLEANING FILE HAS BEEN RUN WITH THE MOST UP-TO-DATE DATA PULL ##
+
 library(tidyverse)
 library(readxl)
 library(ggplot2)
@@ -7,16 +9,16 @@ library(purrr)
 library(readr)
 library(plotly)
 
-#ensure the data upload and cleaning file has been run with up-to-date data
-
 #read in quant data file
 quant_data <- read.csv('quant_data.csv')
 
 
 #AECP Awareness (Q1)
 
+#Select just the relevant answer cols
 q1_col <- grep("^Q1\\.", names(quant_data), value = TRUE)
 
+#Calculate percentages for each response category
 q1_table <- awareness %>% 
   count(Response = .data[[q1_col]]) %>%
   filter(!is.na(Response), Response != "") %>%
@@ -24,9 +26,14 @@ q1_table <- awareness %>%
     Percentage = round(n / sum(n) * 100, 1))
 
 
+
+
 #Survey Awareness (Q2)
+
+#Select just the relevant answer cols
 q2_col <- grep("^Q2\\.", names(quant_data), value = TRUE)
 
+#Calculate percentages for each response category
 q2_table <- awareness %>% 
   count(Response = .data[[q2_col]]) %>%
   filter(!is.na(Response), Response != "") %>%
@@ -34,9 +41,14 @@ q2_table <- awareness %>%
     Percentage = round(n / sum(n) * 100, 1))
 
 
+
+
 #Baseline Experience (Q3)
+
+#Select just the relevant answer cols
 q3_col <- grep("^Q3\\.", names(quant_data), value = TRUE)
 
+#Calculate percentages for each response category
 q3_table <- quant_data %>% 
   count(
     Response = .data[[q3_col]],
@@ -47,8 +59,11 @@ q3_table <- quant_data %>%
 
 
 #Baseline Occupations (Q4)
+
+#Select just the relevant answer cols
 q4_col <- grep("^Q4\\.", names(quant_data), value = TRUE)
 
+#Calculate percentages for each response category
 q4_table <- quant_data %>%
   count(
     Response = .data[[q4_col]],
@@ -63,8 +78,10 @@ q4_table <- quant_data %>%
 
 #Routes in (Q5)
 
+#Select just the relevant answer cols
 q5_col <- grep("^Q5\\.", names(quant_data), value = TRUE)
 
+#Calculate percentages for each response category
 q5_table <- quant_data %>%
   select(all_of(q5_col)) %>%
   pivot_longer(
@@ -81,6 +98,7 @@ q5_table <- quant_data %>%
   ) %>%
   ungroup()
 
+#Clean up response category names
 q5_table <- q5_table %>% 
   mutate(
     Question = case_when(
@@ -96,6 +114,7 @@ q5_table <- q5_table %>%
 
 
 #Q6 - Experience levels
+
 #Categorise levels of cumulative experience
 #Convert response bands into years
 experience_years <- c(
@@ -108,7 +127,7 @@ experience_years <- c(
 )
 
 
-#Identify all experience cols
+#Identify all experience level cols
 experience_cols <- grep("^Q6\\.", names(quant_data), value = TRUE)
 
 
@@ -135,6 +154,7 @@ quant_data <- quant_data %>%
   )
 
 
+#Calculate response category percentages
 experience_table <- quant_data %>%
   filter(!is.na(experience_category)) %>%
   count(experience_category) %>%
@@ -147,6 +167,8 @@ experience_table <- quant_data %>%
 
 
 #Q7 - Economic crime knowledge
+
+#Select just the relevant answer cols
 q7_col <- grep("^Q7\\.", names(quant_data), value = TRUE)
 
 #Calculate cumulative knowledge
@@ -170,6 +192,7 @@ quant_data <- quant_data %>%
     )
   )
 
+#Calculate cumulative experience category percentages
 knowledge_table <- quant_data %>%
   filter(!is.na(knowledge_category)) %>%
   count(knowledge_category) %>%
@@ -186,6 +209,7 @@ q7_long <- quant_data %>%
     names_to = "Eductaion_Type",
     values_to = "Time"
   ) %>%
+#Clean up category response names
   mutate(
     Education_Type = case_when(
       grepl("^Q7\\.1\\.", Education_Type) ~ "Academic Education",
@@ -199,11 +223,13 @@ q7_long <- quant_data %>%
       TRUE ~ Education_Type
     )
   ) %>%
+  #remove empty responses
   filter(!is.na(Time), Time != "", Time !="-")
 
 
 
 # Summary table - excluding "None"
+#Calculates remaining response categories percentages
 q7_table <- q7_long %>%
   filter(
     !is.na(Time),
@@ -217,11 +243,16 @@ q7_table <- q7_long %>%
   ) %>%
   ungroup()
 
+#Ensure this col is a character vector
 q7_table$Time <- as.character(q7_table$Time)
 
+#Remove special characters
 q7_table$Time <- gsub("\\s+", " ", q7_table$Time)
+
+#Remove any leading or trailing whitespace
 q7_table$Time <- trimws(q7_table$Time)
 
+#Define the names and order of the response categories
 q7_table$Time <- factor(
   q7_table$Time,
   levels = c(
@@ -234,6 +265,7 @@ q7_table$Time <- factor(
 )
 
 
+#Creating a new col so that the no. responses is visible
 q7_table <- q7_table %>%
   mutate(
     Education_Label = paste0(
@@ -248,6 +280,8 @@ q7_table <- q7_table %>%
 
 
 #Q8 - Sector Experience
+
+#Select just the relevant answer cols
 q8_col <- grep("^Q8\\.", names(quant_data), value = TRUE)
 
 
@@ -259,6 +293,7 @@ q8_long <- quant_data %>%
     names_to = "Sector_Type",
     values_to = "Time"
   ) %>%
+  #Clean up category response names
   mutate(
     Sector_Type = case_when(
       grepl("^Q8\\.1\\.", Sector_Type) ~ "Public sector - political e.g. MP",
@@ -273,10 +308,12 @@ q8_long <- quant_data %>%
       grepl("^Q8\\.10\\.", Sector_Type) ~ "Participation in economic crime offences",
       TRUE ~ Sector_Type)
   ) %>%
+  #remove empty responses
   filter(!is.na(Time), Time != "", Time !="-")
 
 
 #Summary table
+#Calculate response category percentages without 'None' category
 q8_table <- q8_long %>%
   filter(
     !is.na(Time),
@@ -290,11 +327,16 @@ q8_table <- q8_long %>%
   ) %>%
   ungroup()
 
+#ensure this col is a character vector
 q8_table$Time <- as.character(q8_table$Time)
 
+#Remove special characters
 q8_table$Time <- gsub("\\s+", " ", q8_table$Time)
+
+#Remove leading and trailing whitespace
 q8_table$Time <- trimws(q8_table$Time)
 
+#Define the names and order of the response categories
 q8_table$Time <- factor(
   q8_table$Time,
   levels = c(
@@ -306,6 +348,7 @@ q8_table$Time <- factor(
   )
 )
 
+#Ensures category names are factors/levels and defines order/names
 q8_table$Sector_Type <- factor(
   q8_table$Sector_Type,
   levels = rev(c(
@@ -322,6 +365,7 @@ q8_table$Sector_Type <- factor(
   ))
 )
 
+#Creates new col, ensures no. repsonses visbile
 q8_table <- q8_table %>%
   mutate(
     Sector_Label = paste0(
@@ -331,6 +375,7 @@ q8_table <- q8_table %>%
       ")"
     )
   )
+
 
 
 #Q9 - AECP Desirable Features
@@ -353,9 +398,11 @@ senior_lead <- quant_data %>%
 
 #Q9 prep function
 prep_q9 <- function(data) {
-  
+
+  #Select relevant cols
   q9_col <- grep("^Q9\\.", names(data), value = TRUE)
-  
+
+  #Convert to long-format
   q9_long <- data %>%
     select(one_of(q9_col)) %>%
     gather(
@@ -366,6 +413,7 @@ prep_q9 <- function(data) {
       !is.na(Response),
       Response != ""
     )%>% 
+    #Clean up response category names
     mutate(
       AECP_Feature = case_when(
         grepl("^Q9\\.1\\.", AECP_Feature) ~ "Cross-sector experience schemes",
@@ -387,7 +435,7 @@ prep_q9 <- function(data) {
   # Remove Q9.1, Q9.2 etc. from feature labels if required
   q9_long$AECP_Feature <- sub("^Q9\\.[0-9]+\\..?", "", q9_long$AECP_Feature)
   
-  # Fix response order
+  # Fix response order, this helps with the visualisations later
   q9_long <- q9_long %>%
     mutate(
       Response = factor(
@@ -402,7 +450,8 @@ prep_q9 <- function(data) {
     ) %>%
     filter(!is.na(Response))
   
-  # Create summary
+  # Create summary table
+  #Caculates the response category percentages
   q9_table <- q9_long %>%
     group_by(AECP_Feature, Response) %>%
     summarise(n = n()) %>%
@@ -426,13 +475,16 @@ q9_senior_practitioner <- prep_q9(senior_practitioner)
 
 q9_senior_lead <- prep_q9(senior_lead)
 
-
+#By using a function, it makes the process repeatable and quick
 
 
 
 #Q10 - Highst priority feature
+
+#Select relevant cols
 q10_col <- grep("^Q10\\.", names(quant_data), value = TRUE) 
 
+#Convert to long format
 q10_long <- quant_data %>%
   select(q10_col) %>%
   rename(Priority_Feature = 1) %>%
@@ -440,9 +492,11 @@ q10_long <- quant_data %>%
     !is.na(Priority_Feature),
     Priority_Feature != ""
   ) %>%
+  #Ensure that this variable is a character vector
   mutate(
     Priority_Feature = as.character(Priority_Feature)
   ) %>%
+  #Clean up response category names
   mutate(
     Priority_Feature = case_when(
       grepl("experience schemes", Priority_Feature, ignore.case = TRUE) ~ 
@@ -473,6 +527,9 @@ q10_long <- quant_data %>%
     )
   )
 
+
+#Summary table
+#Calculate response category percenatges
 q10_table <- q10_long %>%
   group_by(Priority_Feature) %>%
   summarise(
@@ -485,6 +542,7 @@ q10_table <- q10_long %>%
   arrange(desc(n)) 
 
 
+
 #by experience category
 q10_exp <- quant_data %>%
   select(experience_category, q10_col) %>%
@@ -494,9 +552,11 @@ q10_exp <- quant_data %>%
     Priority_Feature != "",
     !is.na(experience_category)
   ) %>%
+  #Ensure this variable is a character vector
   mutate(
     Priority_Feature = as.character(Priority_Feature)
   ) %>%
+  #Clean up response category names
   mutate(
     Priority_Feature = case_when(
       grepl("experience schemes", Priority_Feature, ignore.case = TRUE) ~ 
@@ -527,6 +587,9 @@ q10_exp <- quant_data %>%
     )
   )
 
+
+#Summary table by experience
+#Calculate response category percentages
 q10_experience_table <- q10_exp %>%
   group_by(experience_category, Priority_Feature) %>%
   summarise(n = n()) %>%
@@ -538,12 +601,14 @@ q10_experience_table <- q10_exp %>%
   ungroup()
 
 
-#highest priority for each category
+#highest priority for each experience category
+#Filter down to highest percenatge response for each experience level
 q10_highest <- q10_experience_table %>%
   group_by(experience_category) %>%
   filter(n == max(n)) %>%
   ungroup()
 
+#Ensure the experience levels are defined in order and correct names
 q10_highest$experience_category <- factor(
   q10_highest$experience_category,
   levels = c(
@@ -554,6 +619,7 @@ q10_highest$experience_category <- factor(
   )
 )
 
+#This then ensures that the category order is applied
 q10_highest <- q10_highest %>%
   arrange(experience_category)
 
@@ -565,19 +631,23 @@ q10_highest <- q10_highest %>%
 
 #Q11 prep function
 prep_q11 <- function(data) {
-  
+
+  #Select relevant cols
   q11_col <- grep("^Q11\\.", names(data), value = TRUE)
-  
+
+  #Convert to long format
   q11_long <- data %>%
     select(one_of(q11_col)) %>%
     gather(
       key = "AECP_Offer",
       value = "Response"
     ) %>%
+    #Remove empty responses
     filter(
       !is.na(Response),
       Response != ""
     )%>% 
+    #Clean up category response names
     mutate(
       AECP_Offer = case_when(
         grepl("^Q11\\.1\\.", AECP_Offer) ~ "Directory and messaging system",
@@ -610,7 +680,8 @@ prep_q11 <- function(data) {
     )
   )
   
-  # Create summary
+  # Create summary table
+  #Calculate category response percentages
   q11_table <- q11_long %>%
     group_by(AECP_Offer, Response) %>%
     summarise(n = n()) %>%
@@ -633,25 +704,31 @@ q11_senior_practitioner <- prep_q11(senior_practitioner)
 
 q11_senior_lead <- prep_q11(senior_lead)
 
-
+#Using a function allows for repeatability 
 
 
 
 
 
 #Q12 - Highst priority offer
+
+#Select relevant cols
 q12_col <- grep("^Q12\\.", names(quant_data), value = TRUE) 
 
+#Convert to long format
 q12_long <- quant_data %>%
   select(q12_col) %>%
   rename(Priority_Offer = 1) %>%
+  #remove empty responses
   filter(
     !is.na(Priority_Offer),
     Priority_Offer != ""
   ) %>%
+  #Ensures variable is a character vector
   mutate(
     Priority_Offer = as.character(Priority_Offer)
   ) %>%
+  #Clean up response category names
   mutate(
     Priority_Offer = case_when(
       grepl("messaging system", Priority_Offer, ignore.case = TRUE) ~ 
@@ -682,6 +759,8 @@ q12_long <- quant_data %>%
     )
   )
 
+#Summary table
+#Calculate category response percentages
 q12_table <- q12_long %>%
   group_by(Priority_Offer) %>%
   summarise(
@@ -698,14 +777,17 @@ q12_table <- q12_long %>%
 q12_exp <- quant_data %>%
   select(experience_category, q12_col) %>%
   rename(Priority_Offer = 2) %>%
+  #remove empty responses
   filter(
     !is.na(Priority_Offer),
     Priority_Offer != "",
     !is.na(experience_category)
   ) %>%
+  #Ensure this variable is a character vector
   mutate(
     Priority_Offer = as.character(Priority_Offer)
   ) %>%
+  #Clean category response names
   mutate(
     Priority_Offer = case_when(
       grepl("messaging system", Priority_Offer, ignore.case = TRUE) ~ 
@@ -736,6 +818,8 @@ q12_exp <- quant_data %>%
     )
   )
 
+#Summary table
+#Calculate response category percentages
 q12_experience_table <- q12_exp %>%
   group_by(experience_category, Priority_Offer) %>%
   summarise(n = n()) %>%
@@ -753,6 +837,7 @@ q12_highest <- q12_experience_table %>%
   filter(n == max(n)) %>%
   ungroup()
 
+#Ensures the categories are in this order
 q12_highest$experience_category <- factor(
   q12_highest$experience_category,
   levels = c(
@@ -763,6 +848,7 @@ q12_highest$experience_category <- factor(
   )
 )
 
+#This then ensures that the category order is applied
 q12_highest <- q12_highest %>%
   arrange(experience_category)
 
@@ -772,6 +858,8 @@ q12_highest <- q12_highest %>%
 
 
 #Q13 - Preferences
+
+#Select relevant col
 q13_col <- grep("^Q13\\.", names(quant_data), value = TRUE) 
 
 #Convert to long format
@@ -781,10 +869,12 @@ q13_long <- quant_data %>%
     key = "Preference_Pair",
     value = "Response"
   ) %>%
+  #remove empty responses
   filter(
     !is.na(Response),
     Response != ""
   ) %>% 
+  #clean up response category names
   mutate(
     Preference_Pair = case_when(
       grepl("^Q13\\.1\\..", Preference_Pair) ~ "Written content vs Audio-visual content",
@@ -818,6 +908,7 @@ q13_long <- quant_data %>%
   
 
 #Summary table
+#Calculate response category percentages
 q13_table <- q13_long %>%
   count(
     Preference_Pair,
@@ -914,6 +1005,8 @@ q13_display <- q13_table %>%
 
 
 #Q15 - Social media
+
+#Select relevant col
 q15_col <- grep("^Q15\\.", names(quant_data), value = TRUE) 
 
 #Convert to long format
@@ -923,11 +1016,13 @@ q15_long <- quant_data %>%
     key = "Social_Media",
     value = "Response"
   ) %>%
+  #remove empty responses
   filter(
     !is.na(Response),
     Response != "",
     Response != "-"
   ) %>% 
+  #clean up category response names
   mutate(
     Social_Media = case_when(
       grepl("^Q15\\.1\\..", Social_Media) ~ "Regularly visit social media sites",
@@ -952,6 +1047,7 @@ q15_long$Response <- factor(
 )
 
 #Summary table
+#Calculate category response percentages
 q15_table <- q15_long %>%
   group_by(Social_Media, Response) %>%
   summarise(
@@ -967,11 +1063,16 @@ q15_table <- q15_long %>%
 
 
 #Q16 - Where are you based?
+
+#Select relevant col
 q16_col <- grep("^Q16\\.", names(quant_data), value = TRUE) 
 
+#summary table
+#calculate response category percentages
 q16_table <- quant_data %>% 
   select(q16_col) %>% 
   rename(`Where are you based?` = Q16..Are.you.based.in.the.United.Kingdom.or.internationally.) %>% 
+  #remove empty responses
   filter(
     !is.na(`Where are you based?`),
     `Where are you based?` != "",
@@ -987,8 +1088,12 @@ q16_table <- quant_data %>%
   
 
 #Q17 - International
+
+#select relevant col
 q17_col <- grep("^Q17\\.", names(quant_data), value = TRUE) 
 
+#summary table
+#calculate response category percentages
 q17_table <- quant_data %>% 
   select(q17_col) %>% 
   rename(`Where are you based?` = Q17..Please.select.the.country.where.you.are.primarily.based.) %>% 
@@ -1004,11 +1109,16 @@ q17_table <- quant_data %>%
 
 
 #Q18 - UK-based
+
+#select relevant col
 q18_col <- grep("^Q18\\.", names(quant_data), value = TRUE) 
 
+#summary table
+#calculate response category percentages
 q18_table <- quant_data %>% 
   select(q18_col) %>% 
   rename(`Where are you based?` = Q18..To.help.us.make.sure.we.plan.future.events.and.engagement.appropriately..please.select.the.area.that.you.are.primarily.based.) %>% 
+  #remove empty responses
   filter(
     !is.na(`Where are you based?`),
     `Where are you based?` != "",
@@ -1024,11 +1134,16 @@ q18_table <- quant_data %>%
 
 
 #Q19 - Respondents age
+
+#select relevant col
 q19_col <- grep("^Q19\\.", names(quant_data), value = TRUE) 
 
+#summary table
+#calculate response category percentages
 q19_table <- quant_data %>% 
   select(q19_col) %>% 
   rename(`Respondents Age` = Q19..To.help.us.better.understand.our.audience..please.let.us.know.which.age.bracket.you.are.in.) %>% 
+ #remove empty responses
   filter(
     !is.na(`Respondents Age`),
     `Respondents Age` != "",
@@ -1039,7 +1154,7 @@ q19_table <- quant_data %>%
     Percentage = round(n / sum(n) * 100, 1)
   )
 
-
+#sets response order
 q19_table$Response <- factor(
   q19_table$Response,
   levels = c(
