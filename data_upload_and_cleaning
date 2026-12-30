@@ -1,3 +1,6 @@
+# AECP survey: importing, cleaning, separating and saving data
+# These packages provide tools for working with tables, spreadsheets and charts.
+
 library(tidyverse)
 library(readxl)
 library(ggplot2)
@@ -9,37 +12,83 @@ library(plotly)
 
 
 
-##Data upload
+# STEP 1: LOAD THE SURVEY RESULTS
+
+# Replace data_pull_date.csv with the name of your current survey file.
+# read.csv() looks for it in R's current working folder, unless you give a full path.
+
 raw_data <- read.csv('data_pull_date.csv') #change to correct file name
 
-##Data cleaning
+
+# STEP 2: REMOVE SOME IDENTIFYING DETAILS
+
+# raw_data is the original imported table; clean_data becomes a separate table.
+# select() chooses columns. A minus sign means "leave this column out".
+# Note: UserID and other tracking fields are kept later, so this is not
+# complete anonymisation; handle the exported files accordingly.
+
 clean_data <- raw_data %>% 
   select(-Name, -Email, -IP.Address, -Unique.ID) #removes identifiable info
 
 
-#Correcting column names
+# STEP 3: REPAIR UNHELPFUL COLUMN HEADINGS
+
+# names(clean_data) gets all the current column headings.
+# grepl() checks which headings match a pattern; its result is TRUE or FALSE.
+# The pattern matches exactly X, X.1, X.2, X.3 and so on.
+# This is useful when a survey export gives choice columns placeholder names.
+
 #The structure the raw data comes in is messy, including column names
 #Identify columns called X, X.1, X.2, X.3 etc.
+
 x_cols <- grepl("^X(\\.\\d+)?$", names(clean_data))
+
 
 #For each X column, find the first non-empty value and use it as the name
 #This then ensures that the colunms with multiple choices can be named to match the survey doc
+
+# sapply() repeats the same small task for every X-labelled column.
+# function(x) defines that task; x means the values in one column.
+# drop = FALSE keeps the selected data as a table even if there is one column.
+# Only the selected column headings are replaced; the data cells remain in place.
+
 names(clean_data)[x_cols] <- sapply(clean_data[, x_cols, drop = FALSE], function(x) {
   
+  # Treat values as text so we can look for blank entries consistently.
   x <- as.character(x)
   
   # Find first value that isn't NA or blank
+  # is.na() finds missing values; ! means "not"; & means "and".
+  # trimws() ignores extra spaces at the beginning or end of text.
+  # [1] takes the first value that passes both checks.
+  # Note: this uses the first non-blank *cell*, which must be a suitable
+  # heading in your export for the renamed column to make sense.
+ 
   first_value <- x[!is.na(x) & trimws(x) != ""][1]
   
   first_value
 })
 
 
+# IMPORTANT: Despite the existing comment below, [-c(1,2), ] removes
+# the first TWO ROWS (survey records), not columns.
+# In R tables, positions before the comma refer to rows; after it, columns.
+# This can be appropriate if the export has two extra header/blank rows.
+# The original operation is left unchanged.
 #Remove 1st 2 empty columns
+
 clean_data <- clean_data[-c(1,2), ]
 
 
-#Remove special characters
+# STEP 4: REMOVE AN UNWANTED CHARACTER FROM TEXT
+
+# lapply() repeats a change across every column of clean_data.
+# gsub() replaces occurrences of the character Â with nothing (""),
+# only in factor or character (text) columns.
+# A factor is R's way of storing categories, such as survey response choices.
+# fixed = TRUE means look for that literal character, not a pattern.
+
+
 clean_data[] <- lapply(clean_data, function(x) {
   if (is.factor(x)) {
     levels(x) <- gsub("Â", "", levels(x), fixed = TRUE)
@@ -50,7 +99,16 @@ clean_data[] <- lapply(clean_data, function(x) {
   x
 })
 
-#Ensuring the columns have clean names
+
+
+# STEP 5: GIVE LONG OR UNREADABLE COLUMN HEADINGS SHORTER NAMES
+
+# rename(new_name = old_name) changes the heading without changing its values.
+# For example, a very long question heading becomes a readable Q5.1 label.
+# The quoted labels are the desired names; the long names to the right
+# must match the headings in the imported file exactly.
+# This also renames the UserID and additional-comment columns.
+
 clean_data <- clean_data %>% rename(UserID = ï..UserID,
                                     Additonal_Comment = Q20..If.you.have.any.ideas.or.thoughts.about.what.the.AECP.should.or.should.not.offer.please.provide.them.below..In.your.response..please.do.not.provide.any.identifying.information..Please.note.the.survey.will.submit.when.you.progress.from.this.page..,
                                     "Q5.1. I know I want a career in economic and I have a clearly defined starting role in mind" = Q5..Please.indicate.how.strongly.you.agree.or.disagree.with.the.following.statements..based.on.your.current.experience.of.looking.to.start.your.career.in.economic.crime..,
@@ -64,30 +122,63 @@ clean_data <- clean_data %>% rename(UserID = ï..UserID,
                                     )
 
 
+
+# STEP 6: SPLIT THE CLEANED SURVEY INTO TWO TABLES
+
+# Quantitative = structured responses to analyse or count.
+# Qualitative = written comments, usually reviewed as text.
+# Both outputs keep the same ID/tracking columns so records can be matched.
 ##Separate quant and qual data
 #These are the common cols between the data sets
+# c() creates a list of column names that should appear in BOTH outputs.
+# These include identifiers, dates, times and the tracking link.
+
 id_cols <- c('UserID', 'UserNo', 'Started.date', 'Started.time', 'Ended.date', 'Ended.time', 
              'Tracking.Link')
 
 #All the comment cols 
+# grep() finds any column heading containing the text "Comment".
+# value = TRUE returns the column names (not their positions).
+# ignore.case = FALSE makes this case-sensitive: "comment" would not match.
+
 qual_cols <- grep("Comment", names(clean_data), 
                   ignore.case = FALSE, value = TRUE)
 
 #All the rest of the cols
+# setdiff() means "everything in the first list except the second".
+# Here it finds the columns that are neither tracking fields nor comments.
+
 quant_cols <- setdiff(names(clean_data),c(id_cols, qual_cols))
               
-#Qualitative data              
+#Qualitative data 
+# Select the shared ID fields and written-comment fields.
+# The result is saved as qual_data; no rows are intentionally added or removed.
+
 qual_data <- clean_data %>% 
   select(id_cols, qual_cols)
 
 #Quantitative data
+# Select the shared ID fields and the remaining response fields.
+# The result is saved as quant_data.
+
 quant_data <- clean_data %>% 
   select(id_cols, quant_cols)
 
 
 
-##Export
+# STEP 7: SAVE BOTH TABLES AS CSV FILES
+
+# write.csv() writes a table to a file that can be opened in Excel or R.
+# row.names = FALSE stops R adding an unnecessary row-number column.
+# With no folder path, files are saved in R's current working directory
+# (which is not necessarily the folder containing this R script).
+# If files with these names exist there, they will be overwritten.
+
 #No filepath needed, it will save in the folder of the R files
+# Save comments plus the shared identifying/tracking fields.
+
 write.csv(qual_data, file = "qual_data.csv", row.names = FALSE)
+
+# Save structured answers plus the same shared identifying/tracking fields.
 
 write.csv(quant_data, file = "quant_data.csv", row.names = FALSE)
