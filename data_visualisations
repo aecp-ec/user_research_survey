@@ -1,3 +1,19 @@
+## ENSURE DATA UPLOAD AND ANALYSIS FILESHAVE BEEN RUN WITH UP-TO-DATE DATA ##
+
+# This file turns survey results (already prepared elsewhere) into charts and tables.
+# Run the separate data-upload and analysis scripts first; otherwise the tables used
+# here (such as q1_table or q10_highest) will not exist in R.
+
+# Output locations written as "filepath/" are placeholders: they need to be valid
+# folders for the image exports to work. The code below leaves them unchanged.
+# A value of Percentage is treated as already calculated: the plots do not
+# recalculate survey percentages from the original individual responses.
+
+# Load extra R packages: they provide data handling, charts, labels and tables.
+# tidyverse, dplyr, tidyr, purrr, readr and readxl help with importing/handling data.
+# ggplot2 makes charts; plotly enables interactive chart tools if needed elsewhere.
+# grid, gridExtra and ggrepel help with table layout and placing labels.
+
 library(tidyverse)
 library(readxl)
 library(ggplot2)
@@ -10,9 +26,12 @@ library(gridExtra)
 library(grid)
 library(ggrepel)
 
-#ensure the data upload and cleaning file and analysis file have been run with up-to-date data
 
-#AECP Awareness (Q1)
+# QUESTION 1 — Awareness of AECP
+# Start with q1_table. Each Response becomes a vertical bar with height Percentage.
+# The colours are chosen for the three named awareness answers.
+# Labels above bars show the percentage; the vertical scale is fixed from 0 to 100.
+
 q1_plot <- ggplot(
   q1_table,
   aes(x = Response, y = Percentage, fill = Response)
@@ -26,8 +45,8 @@ q1_plot <- ggplot(
   scale_fill_manual(
     values = c(
       "Not at all aware" = "#E51725",
-      "Somewhat aware"   = "#5F36B2",
-      "Very aware"       = "#0095B2"
+      "Somewhat aware" = "#5F36B2",
+      "Very aware" = "#0095B2"
     )
   ) +
   labs(
@@ -47,10 +66,12 @@ q1_plot <- ggplot(
   )
 
 
+# Show the finished Q1 chart in the R plotting window.
 print(q1_plot)
 
+# Save this chart as a high-resolution PNG
 ggsave(
-  filename = "filepath/Awareness of AECP.png",
+  filename = "filepath/Awareness of AECP.png", #file path will need to be changed
   plot = q1_plot,
   width = 10,
   height = 6,
@@ -60,7 +81,12 @@ ggsave(
 
 
 
-#Survey Awareness (Q2)
+# QUESTION 2 — Survey awareness
+
+# Draw one bar per response in q2_table and print percentages above the bars.
+# The eight hex values are colours (e.g., #E51725 is a shade of red).
+# The vertical axis stops at 75 rather than 100 in this particular chart.
+
 q2_plot <- ggplot(
   q2_table,
   aes(x = Response, y = Percentage, fill = Response)
@@ -99,12 +125,14 @@ q2_plot <- ggplot(
   )
 
 print(q2_plot)
+
+# The much wider exported image makes long response labels easier to read.
 #exported png is a zoomed out one so that all the text is visible
 
 ggsave(
   filename = "Survey Awareness.png",
   plot = q2_plot,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 25,
   height = 8,
   dpi = 300
@@ -112,7 +140,12 @@ ggsave(
 
 
 
-#Baseline Experience (Q3)
+# QUESTION 3 — Baseline experience, bar-chart version
+
+# reorder(Response, Percentage) orders the categories by their percentages;
+# coord_flip() turns the vertical bars into easier-to-read horizontal bars.
+# The highest axis value is 15% above the largest response, leaving room for labels.
+
 q3_plot <- ggplot(
   q3_table,
   aes(
@@ -145,7 +178,7 @@ print(q3_plot)
 ggsave(
   filename = "Baseline Experience bar chart.png",
   plot = q3_plot,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -153,6 +186,11 @@ ggsave(
 
 
 
+# QUESTION 3 — The same baseline experience results as a pie chart
+
+# A single stacked bar (x = "") becomes a circle with coord_polar(theta = "y").
+# Only slices above 2.1% receive an inside percentage label, to reduce clutter.
+# The legend identifies which colour belongs to each response.
 
 q3_pie <- ggplot(
   q3_table,
@@ -181,14 +219,17 @@ print(q3_pie)
 ggsave(
   filename = "Baseline Experience pie chart.png",
   plot = q3_pie,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
 )
 
 
-#Baseline Occupations (Q4)
+# QUESTION 4 — Baseline occupations, horizontal bar chart
+
+# This is similar to Q3, but uses q4_table, larger bold labels and bold category text.
+
 q4_plot <- ggplot(
   q4_table,
   aes(
@@ -229,14 +270,20 @@ print(q4_plot)
 ggsave(
   filename = "Baseline Occupations bar chart.png",
   plot = q4_plot,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
 )
 
 
+# Prepare extra columns that mark the start, end and middle of each Q4 slice.
+# cumsum makes a running total; lag takes the previous end (0 for the first slice).
+
+# The q4 pie chart below actually uses position_stack() for labels instead of
+# label_position, but these existing calculations are kept exactly as provided.
 # Calculate midpoint of each pie slice
+
 q4_table <- q4_table %>%
   mutate(
     ymax = cumsum(Percentage),
@@ -244,6 +291,11 @@ q4_table <- q4_table %>%
     label_position = (ymax + ymin) / 2
   )
 
+
+# QUESTION 4 — Occupation results as a pie chart
+
+# The pie is built from percentage-sized slices; labels appear only above 3.2%.
+# Note: the existing title says "Baseline Experience", despite this being Q4.
 
 q4_pie <- ggplot(
   q4_table,
@@ -273,7 +325,7 @@ print(q4_pie)
 ggsave(
   filename = "Baseline Occupations pie chart.png",
   plot = q4_pie,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -282,13 +334,20 @@ ggsave(
 
 
 
-#Routes in Q5)
+# QUESTION 5 — Routes into an economic crime career
+
+# Store colours for Agree, Disagree and Not applicable responses.
+# The next plot repeats these same colour values directly in scale_fill_manual().
+
 aecp_colours <- c(
   "Agree" = "#00A6A6",
   "Disagree" = "#E85D75",
   "Not applicable" = "#6C63A8"
 )
 
+# Each question is a group of three side-by-side bars (one per response type).
+# position_dodge puts them beside each other rather than stacking them.
+# coord_flip makes questions run vertically; the legend is placed at the bottom.
 
 q5_bar <- ggplot(
   q5_table,
@@ -333,7 +392,7 @@ print(q5_bar)
 ggsave(
   filename = "Routes in.png",
   plot = q5_bar,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -341,7 +400,11 @@ ggsave(
 
 
 
-#Cumulative Experience (Q6)
+# QUESTION 6 — Amount of economic crime experience
+
+# Convert the experience labels into an ordered category (called a factor in R).
+# This controls the left-to-right order even if the data appeared in another order.
+
 experience_table$experience_category <- factor(
   experience_table$experience_category,
   levels = c(
@@ -352,12 +415,19 @@ experience_table$experience_category <- factor(
   )
 )
 
+# Give each experience level its own consistent colour.
+# This overwrites the earlier aecp_colours object from Q5 (as in the original).
+
 aecp_colours <- c(
   "No experience/Trainee (0 Years)" = "#00A6A6",
-  "Practitioner (1-5 Years)"          = "#0072B2",
-  "Senior Practitioner (6-9 Years)"   = "#5B4B9A",
-  "Senior Lead Level (10+ Years)"     = "#E83E8C"
+  "Practitioner (1-5 Years)" = "#0072B2",
+  "Senior Practitioner (6-9 Years)" = "#5B4B9A",
+  "Senior Lead Level (10+ Years)" = "#E83E8C"
 )
+
+# Draw one bar per experience level using the pre-calculated percentages.
+# round(Percentage, 1) shows one decimal place; angle = 20 tilts long x-axis labels.
+# The chart leaves 15% extra vertical room above the tallest bar.
 
 q6_plot <- ggplot(
   experience_table,
@@ -404,7 +474,7 @@ print(q6_plot)
 ggsave(
   filename = "Cumulative experience bar chart.png",
   plot = q6_plot,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 16,
   height = 6,
   dpi = 300
@@ -413,7 +483,12 @@ ggsave(
 
 
 
+# Prepare Q6 pie-slice label positions.
+
+# First sort levels in descending order; then find each slice's start, end and middle.
+# These positions are used to point labels at the right sections of the pie.
 # Calculate the midpoint of each pie slice
+
 experience_table <- experience_table %>%
   arrange(desc(experience_category)) %>%
   mutate(
@@ -422,6 +497,11 @@ experience_table <- experience_table %>%
     label_position = (ymax + ymin) / 2
   )
 
+# QUESTION 6 — The same experience distribution as a labelled pie chart
+
+# A white border separates slices. geom_text_repel() places percentage labels
+# outside the pie and draws guide lines to avoid overlapping text where possible.
+# xlim gives the outside labels extra room; the legend names experience levels.
 
 q6_pie <- ggplot(
   experience_table,
@@ -474,7 +554,7 @@ print(q6_pie)
 ggsave(
   filename = "Cumulative Experience pie chart.png",
   plot = q6_pie,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -483,7 +563,10 @@ ggsave(
 
 
 
-#Cumulative Knowledge (Q7)
+# QUESTION 7 — Economic crime knowledge by level
+
+# Fix the category order before plotting, using the same four named levels as Q6.
+
 knowledge_table$knowledge_category <- factor(
   knowledge_table$knowledge_category,
   levels = c(
@@ -494,12 +577,16 @@ knowledge_table$knowledge_category <- factor(
   )
 )
 
+# Apply the same category colour scheme as Q6.
 aecp_colours <- c(
   "No experience/Trainee (0 Years)" = "#00A6A6",
-  "Practitioner (1-5 Years)"          = "#0072B2",
-  "Senior Practitioner (6-9 Years)"   = "#5B4B9A",
-  "Senior Lead Level (10+ Years)"     = "#E83E8C"
+  "Practitioner (1-5 Years)" = "#0072B2",
+  "Senior Practitioner (6-9 Years)" = "#5B4B9A",
+  "Senior Lead Level (10+ Years)" = "#E83E8C"
 )
+
+# Bar-chart view: one percentage bar per knowledge category.
+# Labels are rounded to one decimal place and category names are tilted for space.
 
 q7_plot <- ggplot(
   knowledge_table,
@@ -546,7 +633,7 @@ print(q7_plot)
 ggsave(
   filename = "Cumulative Knowledge bar chart.png",
   plot = q7_plot,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 16,
   height = 6,
   dpi = 300
@@ -554,7 +641,11 @@ ggsave(
 
 
 
+# For the Q7 pie chart, calculate each slice's halfway point after sorting.
+
+# These positions are later passed to the outside percentage labels.
 # Calculate the midpoint of each pie slice
+
 knowledge_table <- knowledge_table %>%
   arrange(desc(knowledge_category)) %>%
   mutate(
@@ -563,6 +654,8 @@ knowledge_table <- knowledge_table %>%
     label_position = (ymax + ymin) / 2
   )
 
+# Pie-chart view: slices show the percentage for each knowledge level.
+# Outside labels are kept apart with geom_text_repel() and connected by guide lines.
 
 q7_pie <- ggplot(
   knowledge_table,
@@ -615,7 +708,7 @@ print(q7_pie)
 ggsave(
   filename = "Cumulative Knowledge pie chart.png",
   plot = q7_pie,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -623,7 +716,15 @@ ggsave(
 
 
 
+# QUESTION 7 (additional chart) — Where knowledge was built
+
+# This plot uses a different table, q7_table: Education_Label holds the route,
+# Time holds the time-spent category, and Percentage holds its share.
+# geom_col() stacks time groups within each route; coord_flip makes bars horizontal.
+# The percentage axis has labelled marks at 0, 20, 40, 60, 80 and 100.
+
 #Distribution of routes by experience
+
 q7_chart <- ggplot(
   q7_table,
   aes(
@@ -677,7 +778,7 @@ print(q7_chart)
 ggsave(
   filename = "Knowledge routes.png",
   plot = q7_chart,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 12,
   height = 6,
   dpi = 300
@@ -686,8 +787,12 @@ ggsave(
 
 
 
-#Q8 - Sector experience
+# QUESTION 8 — Time spent in different economic crime sectors
+# As in the previous chart, sectors become horizontal stacked bars coloured by Time.
+# q8_table is the data source, and Sector_Label is the sector name shown at the side.
+
 #Distribution of routes by experience
+
 q8_chart <- ggplot(
   q8_table,
   aes(
@@ -742,7 +847,7 @@ print(q8_chart)
 ggsave(
   filename = "Sector experience chart.png",
   plot = q8_chart,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 14,
   height = 6,
   dpi = 300
@@ -751,7 +856,9 @@ ggsave(
 
 
 
-#Q9 - AECP Desirable Features
+# QUESTION 9 — Which AECP career/development features are desirable?
+# This colour key assigns one colour to each type of desirability answer.
+
 
 aecp_q9_colours <- c(
   "Highly desirable" = "#003B5C",
@@ -760,6 +867,12 @@ aecp_q9_colours <- c(
   "Highly undesirable" = "#D95F59"
 )
 
+
+# Make a reusable chart-making function, plot_q9(). A "function" is a set
+# of instructions that can be called more than once with different inputs.
+# q9_data is the table to draw; experience_name becomes the chart subtitle.
+# Answers are stacked within feature bars and the chart is turned horizontally.
+# drop = FALSE keeps response types in the legend even if one is absent in a group.
 
 plot_q9 <- function(q9_data, experience_name) {
   
@@ -799,7 +912,11 @@ plot_q9 <- function(q9_data, experience_name) {
 }
 
 
+# Use the same design for four experience groups, each with its own table.
+# Every call creates a chart, displays it and saves it as a separate PNG.
 #Apply to datasets
+
+# Respondents with no experience or in trainee roles.
 q9_chart_trainee <- plot_q9(
   q9_trainee,
   "No experience/Trainee"
@@ -809,13 +926,14 @@ print(q9_chart_trainee)
 ggsave(
   filename = "AECP Features - Trainee.png",
   plot = q9_chart_trainee,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
 )
 
 
+# Practitioners.
 q9_chart_practitioner<- plot_q9(
   q9_practitioner,
   "Practitioner"
@@ -825,7 +943,7 @@ print(q9_chart_practitioner)
 ggsave(
   filename = "AECP Features - Practitioner.png",
   plot = q9_chart_practitioner,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -833,6 +951,7 @@ ggsave(
 
 
 
+# Senior practitioners.
 q9_chart_senior_practitioner <- plot_q9(
   q9_senior_practitioner,
   "Senior Practitioner"
@@ -842,7 +961,7 @@ print(q9_chart_senior_practitioner)
 ggsave(
   filename = "AECP Features - Senior Practitioner.png",
   plot = q9_chart_senior_practitioner,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -850,6 +969,7 @@ ggsave(
 
 
 
+# Senior leads.
 q9_chart_senior_lead <- plot_q9(
   q9_senior_lead,
   "Senior Lead Level"
@@ -859,7 +979,7 @@ print(q9_chart_senior_lead)
 ggsave(
   filename = "AECP Features - Senior Lead.png",
   plot = q9_chart_senior_lead,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -867,7 +987,11 @@ ggsave(
 
 
 
-#Q10 - Highest priority feature
+# QUESTION 10 — Which single AECP career/development feature matters most?
+# q10_table provides the feature name, response count (n), and percentage.
+# reorder(..., n) sorts features by count; the bar height uses Percentage.
+# expand_limits adds room beyond the biggest percentage for text labels.
+
 q10_chart <- ggplot(
   q10_table,
   aes(
@@ -910,7 +1034,7 @@ print(q10_chart)
 ggsave(
   filename = "AECP Priority Feature.png",
   plot = q10_chart,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -918,7 +1042,11 @@ ggsave(
 
 
 
+# Build an easy-to-read table showing the top priority in each experience group.
+# select keeps three columns; rename gives them readable headings;
+# mutate adds a % sign to values that were already calculated.
 #highest priority for each experience category
+
 q10_display <- q10_highest %>%
   select(
     experience_category,
@@ -934,7 +1062,9 @@ q10_display <- q10_highest %>%
     Percentage = paste0(Percentage, "%")
   )
 
+# Choose the look of the table, including a teal header with bold white text.
 # Simple table theme
+
 q10_theme <- ttheme_minimal(
   base_size = 10,
   
@@ -950,7 +1080,10 @@ q10_theme <- ttheme_minimal(
   )
 )
 
+# Turn the prepared data into a graphical table, without numbered rows.
+# grid.newpage() opens a fresh drawing page and grid.draw() displays the table.
 # Create table without row numbers
+
 q10_pretty_table <- tableGrob(
   q10_display,
   rows = NULL,
@@ -963,7 +1096,7 @@ grid.draw(q10_pretty_table)
 ggsave(
   filename = "AECP Priority by experience.png",
   plot = q10_pretty_table,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -971,7 +1104,9 @@ ggsave(
 
 
 
-#Q11 - Connect and Collab
+# QUESTION 11 — Which connection/collaboration offers might people use?
+# Assign colours to the four likelihood response options.
+
 
 aecp_q11_colours <- c(
   "Highly likely" = "#003B5C",
@@ -980,6 +1115,10 @@ aecp_q11_colours <- c(
   "Highly unlikely" = "#D95F59"
 )
 
+
+# Make another reusable chart function, this time for connection offers.
+# It is similar to Q9, but labels the bars using AECP_Offer and the likelihood
+# answers. The experience group name is shown below the chart title.
 
 plot_q11 <- function(q11_data, experience_name) {
   
@@ -1019,8 +1158,10 @@ plot_q11 <- function(q11_data, experience_name) {
 }
 
 
+# Make, display and save one Q11 chart for each experience group.
 #Apply to datasets
 
+# No experience / trainee group.
 q11_chart_trainee <- plot_q11(
   q11_trainee,
   "No experience/Trainee"
@@ -1030,13 +1171,14 @@ print(q11_chart_trainee)
 ggsave(
   filename = "Connect and collab - trainee.png",
   plot = q11_chart_trainee,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
 )
 
 
+# Practitioner group.
 q11_chart_practitioner<- plot_q11(
   q11_practitioner,
   "Practitioner"
@@ -1046,13 +1188,14 @@ print(q11_chart_practitioner)
 ggsave(
   filename = "Connect and collab - practitioner.png",
   plot = q11_chart_practitioner,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
 )
 
 
+# Senior practitioner group.
 q11_chart_senior_practitioner <- plot_q11(
   q11_senior_practitioner,
   "Senior Practitioner"
@@ -1062,13 +1205,14 @@ print(q11_chart_senior_practitioner)
 ggsave(
   filename = "Connect and collab - senior practitioner.png",
   plot = q11_chart_senior_practitioner,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
 )
 
 
+# Senior lead group.
 q11_chart_senior_lead <- plot_q11(
   q11_senior_lead,
   "Senior Lead Level"
@@ -1078,7 +1222,7 @@ print(q11_chart_senior_lead)
 ggsave(
   filename = "Connect and collab - senior lead.png",
   plot = q11_chart_senior_lead,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -1087,7 +1231,12 @@ ggsave(
 
 
 
-#Q12 - Highst priority offer
+# QUESTION 12 — Which connection/engagement offer is the highest priority?
+# Display each offer as a horizontal bar, ordered by its response count (n).
+# Bar labels show Percentage, and the plot uses a teal colour throughout.
+# Note: the existing expand_limits() refers to q10_table, not q12_table.
+# That original reference is retained; it affects how much axis space is added.
+
 q12_chart <- ggplot(
   q12_table,
   aes(
@@ -1129,7 +1278,7 @@ print(q12_chart)
 ggsave(
   filename = "AECP Priority offer.png",
   plot = q12_chart,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 15,
   height = 6,
   dpi = 300
@@ -1138,7 +1287,10 @@ ggsave(
 
 
 
+# Summarise the highest-priority offer separately for every experience group.
+# Keep the chosen offer and its percentage, with plain-language column headings.
 #highest priority for each experience category
+
 q12_display <- q12_highest %>%
   select(
     experience_category,
@@ -1154,7 +1306,9 @@ q12_display <- q12_highest %>%
     Percentage = paste0(Percentage, "%")
   )
 
+# Use the same simple teal-and-white table header style as Q10.
 # Simple table theme
+
 q12_theme <- ttheme_minimal(
   base_size = 10,
   
@@ -1170,7 +1324,9 @@ q12_theme <- ttheme_minimal(
   )
 )
 
+# Create the graphical table and draw it on a new page; then export it to PNG.
 # Create table without row numbers
+
 q12_pretty_table <- tableGrob(
   q12_display,
   rows = NULL,
@@ -1183,7 +1339,7 @@ grid.draw(q12_pretty_table)
 ggsave(
   filename = "AECP Offer by experience.png",
   plot = q12_pretty_table,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -1194,8 +1350,14 @@ ggsave(
 
 
 
-#Q13 - Preferences
+# QUESTION 13 — Preferences between different content options
+# q13_display has already been prepared in an earlier analysis step.
+# This section formats and displays it, rather than calculating preferences.
+
+# Set up a styled table: bold white-on-teal headings and alternating pale rows.
+# nrow(q13_display) counts rows so the alternating row colours fit the data.
 # Create table theme
+
 q13_theme <- ttheme_minimal(
   base_size = 11,
   
@@ -1228,26 +1390,33 @@ q13_theme <- ttheme_minimal(
   )
 )
 
+# Turn the data into a table without automatic row numbers.
 # Create table without row numbers
+
 q13_pretty_table <- tableGrob(
   q13_display,
   rows = NULL,
   theme = q13_theme
 )
 
+# Adjust column widths (inches) so the two long statement columns have room.
+# unit(...) describes the sizes to the grid drawing system.
 # Make statement columns wider than percentage columns
+
 q13_pretty_table$widths <- unit(
   c(
-    2.5,   # Left statement
-    0.8,   # Left %
-    1.1,   # Both equally %
-    2.5,   # Right statement
-    0.8    # Right %
+    2.5, # Left statement
+    0.8, # Left %
+    1.1, # Both equally %
+    2.5, # Right statement
+    0.8 # Right %
   ),
   "in"
 )
 
+# Make a separate title using larger bold text.
 # Add title
+
 q13_title <- textGrob(
   "Content preferences",
   gp = gpar(
@@ -1256,6 +1425,7 @@ q13_title <- textGrob(
   )
 )
 
+# Display title above the table; heights controls their relative share of space.
 # Display
 grid.newpage()
 
@@ -1266,6 +1436,9 @@ grid.arrange(
   heights = c(0.12, 0.88)
 )
 
+
+# arrangeGrob assembles the same title and table into one object for saving.
+# Unlike grid.arrange, this step builds the export layout without displaying it.
 
 q13_export <- arrangeGrob(
   q13_title,
@@ -1278,7 +1451,7 @@ q13_export <- arrangeGrob(
 ggsave(
   filename = "Content Preferences.png",
   plot = q13_export,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -1287,7 +1460,9 @@ ggsave(
 
 
 
-#Q15 - Social media
+# QUESTION 15 — Preferred social-media communication
+# Assign one colour to each agreement response from strongly agree to disagree.
+
 q15_colours <- c(
   "Strongly agree" = "#005B5B",
   "Agree" = "#00A6A6",
@@ -1295,6 +1470,9 @@ q15_colours <- c(
   "Strongly disagree" = "#457B9D"
 )
 
+
+# Show each social-media option as a horizontal stacked bar by response type.
+# Add percent marks to the axis; put the legend on two rows beneath the chart.
 
 q15_chart <- ggplot(
   q15_table,
@@ -1341,7 +1519,7 @@ print(q15_chart)
 ggsave(
   filename = "Social Media Preferences.png",
   plot = q15_chart,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -1350,7 +1528,10 @@ ggsave(
 
 
 
-#Q16 Where arer you based?
+# QUESTION 16 — Where are respondents based?
+# Keep location, number of responses and percentage from q16_table.
+# Rename the headings and add % symbols before displaying the summary table.
+
 q16_display <- q16_table%>%
   select(
     Response,
@@ -1366,7 +1547,9 @@ q16_display <- q16_table%>%
     Percentage = paste0(Percentage, "%")
   )
 
+# Make a small readable table with a teal heading row.
 # Simple table theme
+
 q16_theme <- ttheme_minimal(
   base_size = 10,
   
@@ -1382,7 +1565,9 @@ q16_theme <- ttheme_minimal(
   )
 )
 
+# Display the table in R without row numbers, then save it as a PNG image.
 # Create table without row numbers
+
 q16_pretty_table <- tableGrob(
   q16_display,
   rows = NULL,
@@ -1395,7 +1580,7 @@ grid.draw(q16_pretty_table)
 ggsave(
   filename = "Where are you based.png",
   plot = q16_pretty_table,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -1404,7 +1589,9 @@ ggsave(
 
 
 
-#Q17 - International
+# QUESTION 17 — International responses
+# Keep just the response category and count; no percentage is added here.
+
 q17_display <- q17_table%>%
   select(
     Response,
@@ -1415,7 +1602,9 @@ q17_display <- q17_table%>%
     "Number of Responses" = n
   ) 
 
+# Format the international-response summary as a table with a teal header.
 # Simple table theme
+
 q17_theme <- ttheme_minimal(
   base_size = 10,
   
@@ -1431,7 +1620,9 @@ q17_theme <- ttheme_minimal(
   )
 )
 
+# Display the table without numbered rows, then export the PNG image.
 # Create table without row numbers
+
 q17_pretty_table <- tableGrob(
   q17_display,
   rows = NULL,
@@ -1444,7 +1635,7 @@ grid.draw(q17_pretty_table)
 ggsave(
   filename = "International.png",
   plot = q17_pretty_table,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
@@ -1453,7 +1644,9 @@ ggsave(
 
 
 
-#Q19 - Respondent's age
+# QUESTION 19 — Respondents' ages
+# These six colour codes are the palette for the different age-group slices.
+
 age_colours <- c(
   "#003B5C",
   "#007A8A",
@@ -1462,6 +1655,11 @@ age_colours <- c(
   "#A8DADC",
   "#D9F0F0"
 )
+
+# Use one stacked bar to show the mix of age groups across respondents.
+# coord_flip turns it into a horizontal bar. Percentage labels are placed
+# inside segments only when the segment is at least 5% of respondents.
+# The remaining categories can still be identified through the bottom legend.
 
 q19_chart <- ggplot(
   q19_table,
@@ -1511,7 +1709,7 @@ print(q19_chart)
 ggsave(
   filename = "Age of respondents.png",
   plot = q19_chart,
-  path =  "filepath/",
+  path = "filepath/", #file path will need to be changed
   width = 10,
   height = 6,
   dpi = 300
